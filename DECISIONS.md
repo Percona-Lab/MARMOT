@@ -33,3 +33,15 @@ Reason: this lets MARMOT reuse generic MySQL checks from the MySQL Shell Upgrade
 ## 2026-12-01: Repository is private until team review
 
 Supersedes the visibility part of "Public repository under Percona-Lab". The repository was made private so others can review it before it goes public. The plan is still to make it public after review, so the data rules in AGENTS.md apply to every commit as if it were public.
+
+## 2026-12-01: Tool-agnostic: MCP server first, one adapter per AI tool
+
+Replaces the original plan of a Claude plugin backed by an MCP server. MARMOT must work with Claude, OpenAI Codex, GitHub Copilot and xAI Grok. The MCP server is the product, and each tool gets a thin setup adapter in `agent/adapters/`. Design rules are in "Supported AI tools" in AGENTS.md.
+
+Reason: all four tools can connect to MCP servers, and Codex and Copilot already read AGENTS.md, so the shared context works across tools without extra files.
+
+Open items:
+
+- Confirm each vendor (Anthropic, OpenAI, GitHub, xAI) is company-approved for this use.
+- Confirm percona-dk can be reached over HTTP, which Grok's remote MCP tools in the xAI API need.
+- Confirm whether the Grok CLI reads AGENTS.md.

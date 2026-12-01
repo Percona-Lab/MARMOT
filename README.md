@@ -4,7 +4,7 @@
 
 > Status: proof of concept, not an official Percona product.
 
-MARMOT is an AI agent, delivered as a Claude plugin backed by an MCP server, that helps DBAs upgrade Percona Server for MySQL (PS), Percona XtraDB Cluster (PXC) and Percona XtraBackup (PXB) from 8.0 to 8.4. You give it what you already have: `my.cnf`, schema DDL, `SHOW VARIABLES` and `SHOW GLOBAL STATUS` output, and `pt-summary` or `pt-mysql-summary` output. It gives back a risk report (removed or renamed variables, authentication plugin changes, replication and PXC gotchas, minimum safe source version), an ordered upgrade plan, rollback steps and the PXB backup commands to run first. Every claim in that output is grounded in Percona documentation through the [percona-dk](https://github.com/Percona-Lab/percona-dk) MCP server and cites its source. Where Percona docs defer to the upstream MySQL manual, MARMOT cites that instead and labels it as upstream. If MARMOT cannot cite it, MARMOT does not say it.
+MARMOT is an AI agent, built as an MCP server that works with any MCP-capable AI tool (with ready-made setup for Claude, OpenAI Codex, GitHub Copilot and xAI Grok), that helps DBAs upgrade Percona Server for MySQL (PS), Percona XtraDB Cluster (PXC) and Percona XtraBackup (PXB) from 8.0 to 8.4. You give it what you already have: `my.cnf`, schema DDL, `SHOW VARIABLES` and `SHOW GLOBAL STATUS` output, and `pt-summary` or `pt-mysql-summary` output. It gives back a risk report (removed or renamed variables, authentication plugin changes, replication and PXC gotchas, minimum safe source version), an ordered upgrade plan, rollback steps and the PXB backup commands to run first. Every claim in that output is grounded in Percona documentation through the [percona-dk](https://github.com/Percona-Lab/percona-dk) MCP server and cites its source. Where Percona docs defer to the upstream MySQL manual, MARMOT cites that instead and labels it as upstream. If MARMOT cannot cite it, MARMOT does not say it.
 
 ## Why
 
@@ -23,7 +23,7 @@ The 8.0 to 8.4 upgrade is not a simple version bump. Options removed in 8.4 that
 | [DECISIONS.md](DECISIONS.md) | Append-only, dated decision log. |
 | [knowledge/](knowledge/) | Breaking changes, gotchas and doc links. |
 | [packaging/](packaging/) | Repos, package names, supported version paths, minimum source versions. |
-| [agent/](agent/) | Claude plugin, MCP server, prompts and percona-dk grounding. |
+| [agent/](agent/) | MCP server, per-tool adapters (Claude, Codex, Copilot, Grok), skill and percona-dk grounding. |
 | [test-cases/](test-cases/) | Synthetic configs and summary outputs to test against. |
 | [demo/](demo/) | Judge setup instructions and the demo video script. |
 

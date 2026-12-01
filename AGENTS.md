@@ -56,6 +56,26 @@ Check with Percona's open source licensing contact before third-party code is me
 
 Scope changes are recorded in [DECISIONS.md](DECISIONS.md).
 
+## Supported AI tools
+
+MARMOT is not tied to one AI vendor. The MCP server is the product. Each AI tool gets a thin setup adapter in `agent/adapters/`.
+
+| Tool | How it connects to MARMOT | Reads this repo's instructions from |
+|------|---------------------------|-------------------------------------|
+| Claude (Claude Code, Claude Desktop) | Plugin that bundles the MCP server config and the MARMOT skill | CLAUDE.md (points here) |
+| OpenAI Codex | `codex mcp add`, or `[mcp_servers]` in `.codex/config.toml` | AGENTS.md |
+| GitHub Copilot | `.vscode/mcp.json` in agent mode, or repository MCP config for the coding agent | AGENTS.md |
+| xAI Grok | `grok mcp add --transport http` in the Grok CLI, or remote MCP tools in the xAI API | To be confirmed |
+
+Design rules:
+
+- All MARMOT logic lives in the MCP server. Adapters only contain setup and configuration.
+- Expose MCP tools only. Copilot's coding agent supports MCP tools but not MCP prompts or resources.
+- Support both stdio (local) and Streamable HTTP (remote) transports. The xAI API connects to remote MCP servers from xAI's side, so Grok through the API needs a reachable HTTPS endpoint. That endpoint can also serve the competition's hosted-URL option.
+- Write the MARMOT skill once as a `SKILL.md`. Claude and Codex both load skills in this format.
+- Adapters never add facts. The grounding rule applies the same way in every tool.
+- Each tool must be company-approved before anyone uses it with MARMOT (see Data rules).
+
 ## Folder ownership
 
 Each folder has one owner. CODEOWNERS currently routes everything to the default owner until folder owners are confirmed.
@@ -65,7 +85,7 @@ Each folder has one owner. CODEOWNERS currently routes everything to the default
 | `/` (root files) | README, AGENTS.md, DECISIONS.md, CODEOWNERS, repo config | @thefactremains |
 | `knowledge/` | Breaking changes, gotchas, doc links | Unassigned (intended: docs) |
 | `packaging/` | Repos, package names, supported version paths, minimum source versions | Unassigned (intended: build/release) |
-| `agent/` | Claude plugin, MCP server, prompts, percona-dk grounding | @thefactremains |
+| `agent/` | MCP server, per-tool adapters, skill, percona-dk grounding | @thefactremains |
 | `test-cases/` | Synthetic configs and summary outputs to test against | Unassigned (default owner reviews) |
 | `demo/` | Judge setup instructions, demo video script | Unassigned (default owner reviews) |
 

@@ -1,6 +1,17 @@
 # agent/
 
-**Purpose:** The MARMOT agent itself: the Claude plugin, the MCP server, prompts, and the percona-dk grounding layer that ties every claim to a cited Percona doc.
+**Purpose:** The MARMOT agent itself: the MCP server, the setup adapters for each supported AI tool, the shared skill, and the percona-dk grounding layer that ties every claim to a cited Percona doc.
+
+## Planned layout
+
+- `server/`: the MCP server. All MARMOT logic lives here. Exposes MCP tools only, over stdio and Streamable HTTP.
+- `skills/marmot/SKILL.md`: the shared skill, loaded by Claude and Codex.
+- `adapters/claude/`: Claude plugin (MCP config plus skill).
+- `adapters/codex/`: `.codex/config.toml` snippet and skill install steps.
+- `adapters/copilot/`: `.vscode/mcp.json` and coding agent MCP config.
+- `adapters/grok/`: Grok CLI `grok mcp add` steps and an xAI API remote MCP example.
+
+See "Supported AI tools" in [AGENTS.md](../AGENTS.md) for the design rules.
 
 **Owner:** @thefactremains
 
