@@ -1,0 +1,85 @@
+# AGENTS.md
+
+This file is the shared context for MARMOT. Every person and every AI tool working in this repository reads it first. It is the source of truth. If something here is wrong or missing, fix it in a PR.
+
+## Data rules
+
+**This repository is public. These rules have no exceptions.**
+
+- **No customer data, customer names, ticket contents, hostnames or Percona confidential data, ever.**
+- **`test-cases/` holds synthetic or fully anonymized samples only.**
+- **Only use company-approved AI tools and vendors.**
+
+If you are unsure whether something is safe to commit, it is not. Ask first.
+
+## Goal
+
+Help DBAs upgrade Percona Server for MySQL (PS), Percona XtraDB Cluster (PXC) and Percona XtraBackup (PXB) from 8.0 to 8.4 safely, by turning the files they already have into a cited risk report and an ordered upgrade plan.
+
+**Inputs**
+
+- `my.cnf`
+- Schema DDL
+- `SHOW VARIABLES` and `SHOW GLOBAL STATUS` output
+- `pt-summary` and `pt-mysql-summary` output
+
+**Outputs**
+
+- Risk report: removed or renamed variables, authentication plugin changes, replication and PXC gotchas, minimum safe source version.
+- Ordered upgrade plan.
+- Rollback steps.
+- PXB backup commands.
+
+**Grounding rule**
+
+Every claim MARMOT makes must be grounded in Percona documentation through the percona-dk MCP server (`search_percona_docs`) and must cite its source URL. No uncited facts, in agent output or in this repository's `knowledge/` and `packaging/` folders. If percona-dk does not support a claim, the claim is marked unverified or left out.
+
+## Scope
+
+- In scope: PS, PXC and PXB, 8.0 to 8.4 only.
+- Out of scope for now: 9.x, other upgrade paths (for example 5.7 to 8.0), and other products.
+
+Scope changes are recorded in [DECISIONS.md](DECISIONS.md).
+
+## Folder ownership
+
+Each folder has one owner. CODEOWNERS currently routes everything to the default owner until folder owners are confirmed.
+
+| Folder | Purpose | Owner |
+|--------|---------|-------|
+| `/` (root files) | README, AGENTS.md, DECISIONS.md, CODEOWNERS, repo config | @thefactremains |
+| `knowledge/` | Breaking changes, gotchas, doc links | Unassigned (intended: docs) |
+| `packaging/` | Repos, package names, supported version paths, minimum source versions | Unassigned (intended: build/release) |
+| `agent/` | Claude plugin, MCP server, prompts, percona-dk grounding | @thefactremains |
+| `test-cases/` | Synthetic configs and summary outputs to test against | Unassigned (default owner reviews) |
+| `demo/` | Judge setup instructions, demo video script | Unassigned (default owner reviews) |
+
+## How to work
+
+- Each folder has one owner. Edits to someone else's folder go through a PR they review.
+- Anything one person's AI session learns that others need goes into AGENTS.md or DECISIONS.md, not chat.
+- Tasks live in GitHub Issues, one assignee each.
+- Write in US English. No em dashes; use commas, colons or separate sentences.
+- Cite or omit: every fact in `knowledge/` and `packaging/` carries a source URL and a verification status.
+
+## Competition submission requirements
+
+MARMOT is an entry in Percona's internal Build with AI Competition (November 2026 to February 2027), New Projects category. The submission needs:
+
+- A demo video of 5 minutes or less showing it working.
+- A functional demo: a hosted URL, or complete setup and run instructions judges can follow themselves.
+- A description of the problem it solves, and the models and AI services used and how.
+- Submissions are visible to all of Percona.
+
+Details and progress live in [demo/README.md](demo/README.md).
+
+## Seed knowledge
+
+Starting sources, verified with percona-dk on 2026-12-01. Notes and status for each are in [knowledge/sources.md](knowledge/sources.md).
+
+- [PS 8.4 breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html)
+- [PS upgrade overview, 8.0 to 8.4](https://docs.percona.com/percona-server/8.4/upgrade.html)
+- [PS 8.4 upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html)
+- [PXC 8.4 upgrade guide](https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html)
+
+Known gotchas still being verified are listed in [knowledge/sources.md](knowledge/sources.md#known-gotchas-to-verify).

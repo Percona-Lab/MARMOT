@@ -1,0 +1,6 @@
+# Default owner for everything until folder owners are confirmed.
+* @thefactremains
+
+# Folder owners below are pending team confirmation. Uncomment once confirmed.
+# /knowledge/  @OWNER_TBD  # owner TBD, pending team confirmation (intended: docs)
+# /packaging/  @OWNER_TBD  # owner TBD, pending team confirmation (intended: build/release)
