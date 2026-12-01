@@ -4,7 +4,7 @@ This file is the shared context for MARMOT. Every person and every AI tool worki
 
 ## Data rules
 
-**This repository is public. These rules have no exceptions.**
+**This repository is private during initial review and will be made public. Write every commit as if it is public already. These rules have no exceptions.**
 
 - **No customer data, customer names, ticket contents, hostnames or Percona confidential data, ever.**
 - **`test-cases/` holds synthetic or fully anonymized samples only.**
@@ -33,6 +33,21 @@ Help DBAs upgrade Percona Server for MySQL (PS), Percona XtraDB Cluster (PXC) an
 **Grounding rule**
 
 Every claim MARMOT makes must be grounded in Percona documentation through the percona-dk MCP server (`search_percona_docs`) and must cite its source URL. No uncited facts, in agent output or in this repository's `knowledge/` and `packaging/` folders. If percona-dk does not support a claim, the claim is marked unverified or left out.
+
+Exception: where a Percona doc defers to the upstream MySQL documentation, MARMOT may cite the MySQL doc instead, labeled as upstream. Percona docs always take precedence when they say something different.
+
+## Reusing other projects
+
+Reuse is encouraged when the license allows it. Any reused code keeps its license header and is credited in a NOTICE file.
+
+| Project | License | How to reuse |
+|---------|---------|--------------|
+| MySQL Shell Upgrade Checker | GPLv2 | Run it as an external tool and read its JSON report. Never copy its code into this repository. |
+| [mysql-upgrade-advisor](https://github.com/mfrankmysql/mysql-upgrade-advisor) | UPL-1.0 | Code and rule data can be reused. Its data model (version paths, methods, recipes, offline facts) is a template for `packaging/` and the agent input format. |
+| [aws-samples/sample-rds-mysql-upgrade-assistant](https://github.com/aws-samples/sample-rds-mysql-upgrade-assistant) | Apache-2.0 | Code can be reused. The read-only precheck SQL and the remediation playbook are the useful parts. The orchestration scripts are RDS-only. |
+| huaweicloud-samples/enterprise-rds-mysql-upgrade-assistant | None | Do not copy. No license means all rights reserved. |
+
+Check with Percona's open source licensing contact before third-party code is merged.
 
 ## Scope
 

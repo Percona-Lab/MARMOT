@@ -6,7 +6,7 @@
 
 ## Rules
 
-- Every entry carries a source URL from Percona documentation, verified with percona-dk (`search_percona_docs`).
+- Every entry carries a source URL from Percona documentation, verified with percona-dk (`search_percona_docs`). Where Percona docs defer to the upstream MySQL manual, cite the MySQL doc and label it `upstream`.
 - Every entry carries a status: `verified` (with date) or `unverified`.
 - No customer data, ticket contents or confidential information. Public Jira keys may be referenced; their non-public details may not be copied here.
 

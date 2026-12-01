@@ -23,3 +23,13 @@ Every claim MARMOT makes is grounded in Percona documentation through the percon
 ## 2026-12-01: The repository is the shared context space
 
 AGENTS.md and this file are the shared memory for people and AI tools. There is no separate memory tool. Anything one session learns that others need is written here or in AGENTS.md, not left in chat.
+
+## 2026-12-01: Upstream MySQL docs may be cited where Percona docs defer to them
+
+Refines "percona-dk is the grounding source". Percona docs, retrieved through percona-dk, stay the primary source. Where a Percona doc defers to the upstream MySQL documentation (for example, the [PS 8.4 breaking changes page](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html) points readers to the MySQL 8.4 Reference Manual), MARMOT may cite the MySQL doc instead, labeled as upstream. Every claim still needs a citation.
+
+Reason: this lets MARMOT reuse generic MySQL checks from the MySQL Shell Upgrade Checker (run as an external tool, not copied, because it is GPLv2), mysql-upgrade-advisor (UPL-1.0) and aws-samples/sample-rds-mysql-upgrade-assistant (Apache-2.0), all of which cite upstream docs. Any reused code keeps its license header and is credited in a NOTICE file. Check with Percona's open source licensing contact before third-party code is merged.
+
+## 2026-12-01: Repository is private until team review
+
+Supersedes the visibility part of "Public repository under Percona-Lab". The repository was made private so others can review it before it goes public. The plan is still to make it public after review, so the data rules in AGENTS.md apply to every commit as if it were public.
