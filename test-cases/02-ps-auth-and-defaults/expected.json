@@ -1,0 +1,114 @@
+{
+  "expected_version": "0.1",
+  "case": "02-ps-auth-and-defaults",
+  "request": "request.json",
+  "checks_in_scope": [
+    "config.removed-variable",
+    "auth.native-password-disabled",
+    "config.new-defaults",
+    "config.old-default-override"
+  ],
+  "overall_risk_at_least": "blocker",
+  "findings": [
+    {
+      "check_id": "config.removed-variable",
+      "severity": "blocker",
+      "evidence": [
+        {
+          "input": "mycnf",
+          "location": "line 4",
+          "contains": "default_authentication_plugin=mysql_native_password"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+        "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html"
+      ]
+    },
+    {
+      "check_id": "auth.native-password-disabled",
+      "severity": "high",
+      "evidence": [
+        {
+          "input": "mycnf",
+          "location": "line 4",
+          "contains": "default_authentication_plugin=mysql_native_password"
+        },
+        {
+          "input": "show_variables",
+          "location": "line 1",
+          "contains": "mysql_native_password"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+        "https://docs.percona.com/percona-server/8.4/authentication-methods.html",
+        "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html"
+      ]
+    },
+    {
+      "check_id": "config.new-defaults",
+      "severity": "medium",
+      "evidence": [
+        {
+          "input": "show_variables",
+          "location": "line 2",
+          "contains": "innodb_adaptive_hash_index"
+        },
+        {
+          "input": "show_variables",
+          "location": "line 4",
+          "contains": "innodb_change_buffering"
+        },
+        {
+          "input": "show_variables",
+          "location": "line 6",
+          "contains": "innodb_log_buffer_size"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.html"
+      ]
+    },
+    {
+      "check_id": "config.old-default-override",
+      "severity": "info",
+      "evidence": [
+        {
+          "input": "mycnf",
+          "location": "line 5",
+          "contains": "innodb_io_capacity=200"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.html"
+      ]
+    }
+  ],
+  "must_not_find": [
+    {
+      "check_id": "config.new-defaults",
+      "input": "show_variables",
+      "location": "line 5",
+      "contains": "innodb_io_capacity",
+      "why": "Set explicitly in my.cnf line 5, so the new 8.4 default does not apply. It is reported as config.old-default-override instead."
+    },
+    {
+      "check_id": "config.new-defaults",
+      "input": "show_variables",
+      "location": "line 3",
+      "contains": "innodb_buffer_pool_size",
+      "why": "Its default is not among the 8.4 default changes."
+    },
+    {
+      "check_id": "config.removed-variable",
+      "input": "mycnf",
+      "location": "line 5",
+      "contains": "innodb_io_capacity=200",
+      "why": "Not removed in 8.4."
+    }
+  ],
+  "not_checked": [
+    "upstream.upgrade-checker"
+  ]
+}

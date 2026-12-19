@@ -57,3 +57,12 @@ Defined in agent/FORMATS.md, with JSON schemas in agent/schema/ (issue #3). Key 
 - Five severities: blocker, high, medium, low, info.
 - Secrets, hostnames and IP addresses are redacted before inputs leave the user's machine or appear in a report.
 - The MySQL Shell Upgrade Checker's JSON report is an optional input, so MARMOT does not repeat generic MySQL checks.
+
+## 2026-12-19: Test case expectations are machine-checkable
+
+Each case in test-cases/ has an `expected.json` (schema in test-cases/expected.schema.json) next to a human `expected.md`. Key choices (issue #5):
+
+- A case lists expected findings, findings that must not appear, and checks that must be reported as not checked.
+- A case only judges the checks in its `checks_in_scope`, so cases keep passing as new checks are added to the engine.
+- A finding passes if it cites any one of the listed sources, so the engine can choose the most specific page.
+- Evidence carries the expected text at each line, so a case fails loudly if an input file changes under it.

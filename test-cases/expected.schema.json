@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Percona-Lab/MARMOT/test-cases/expected.schema.json",
+  "title": "MARMOT test case expectations",
+  "description": "What a correct MARMOT report must and must not contain for one test case. See test-cases/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["expected_version", "case", "request", "checks_in_scope", "findings", "must_not_find", "not_checked"],
+  "properties": {
+    "expected_version": { "const": "0.1" },
+    "case": { "type": "string", "pattern": "^\\d{2}-[a-z0-9-]+$" },
+    "request": { "type": "string", "minLength": 1 },
+    "checks_in_scope": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/check_id" }
+    },
+    "overall_risk_at_least": { "enum": ["blocker", "high", "medium", "low", "info"] },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+    "must_not_find": { "type": "array", "items": { "$ref": "#/$defs/negative" } },
+    "not_checked": { "type": "array", "items": { "$ref": "#/$defs/check_id" } }
+  },
+  "$defs": {
+    "check_id": { "type": "string", "pattern": "^[a-z]+\\.[a-z0-9-]+$" },
+    "input": {
+      "enum": ["mycnf", "schema_ddl", "show_variables", "show_global_status", "pt_summary", "pt_mysql_summary", "upgrade_checker_json", "request"]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input", "location", "contains"],
+      "properties": {
+        "input": { "$ref": "#/$defs/input" },
+        "location": { "type": "string", "minLength": 1 },
+        "contains": { "type": "string", "minLength": 1 }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["check_id", "severity", "evidence", "cite_one_of"],
+      "properties": {
+        "check_id": { "$ref": "#/$defs/check_id" },
+        "severity": { "enum": ["blocker", "high", "medium", "low", "info"] },
+        "evidence": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/evidence" } },
+        "cite_one_of": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "pattern": "^https://" }
+        }
+      }
+    },
+    "negative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["check_id", "input", "location", "contains", "why"],
+      "properties": {
+        "check_id": { "$ref": "#/$defs/check_id" },
+        "input": { "$ref": "#/$defs/input" },
+        "location": { "type": "string", "minLength": 1 },
+        "contains": { "type": "string", "minLength": 1 },
+        "why": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

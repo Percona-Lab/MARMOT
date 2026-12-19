@@ -1,0 +1,73 @@
+{
+  "expected_version": "0.1",
+  "case": "04-pxc-primary-keys",
+  "request": "request.json",
+  "checks_in_scope": [
+    "cluster.strict-mode-primary-key",
+    "cluster.pk-ddl-blocked"
+  ],
+  "overall_risk_at_least": "low",
+  "findings": [
+    {
+      "check_id": "cluster.strict-mode-primary-key",
+      "severity": "low",
+      "evidence": [
+        {
+          "input": "schema_ddl",
+          "location": "lines 10-14",
+          "contains": "CREATE TABLE crm.contacts"
+        },
+        {
+          "input": "mycnf",
+          "location": "line 2",
+          "contains": "[mysqld]"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.13-13.html",
+        "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html"
+      ]
+    },
+    {
+      "check_id": "cluster.strict-mode-primary-key",
+      "severity": "low",
+      "evidence": [
+        {
+          "input": "schema_ddl",
+          "location": "lines 16-19",
+          "contains": "CREATE TABLE crm.notes"
+        },
+        {
+          "input": "mycnf",
+          "location": "line 2",
+          "contains": "[mysqld]"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.13-13.html",
+        "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html"
+      ]
+    }
+  ],
+  "must_not_find": [
+    {
+      "check_id": "cluster.strict-mode-primary-key",
+      "input": "schema_ddl",
+      "location": "lines 4-8",
+      "contains": "CREATE TABLE crm.accounts",
+      "why": "Has an explicit primary key."
+    },
+    {
+      "check_id": "cluster.pk-ddl-blocked",
+      "input": "schema_ddl",
+      "location": "lines 16-19",
+      "contains": "CREATE TABLE crm.notes",
+      "why": "The target is 8.4 (latest). PXC 8.4.13-13 reverts the 8.4.11 DDL block."
+    }
+  ],
+  "not_checked": [
+    "cluster.wsrep-protocol",
+    "backup.pxb-series",
+    "config.new-defaults"
+  ]
+}

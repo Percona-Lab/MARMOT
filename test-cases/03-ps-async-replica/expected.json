@@ -1,0 +1,82 @@
+{
+  "expected_version": "0.1",
+  "case": "03-ps-async-replica",
+  "request": "request.json",
+  "checks_in_scope": [
+    "config.removed-variable"
+  ],
+  "overall_risk_at_least": "blocker",
+  "findings": [
+    {
+      "check_id": "config.removed-variable",
+      "severity": "blocker",
+      "evidence": [
+        {
+          "input": "mycnf",
+          "location": "line 9",
+          "contains": "master_info_repository=TABLE"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html"
+      ]
+    },
+    {
+      "check_id": "config.removed-variable",
+      "severity": "blocker",
+      "evidence": [
+        {
+          "input": "mycnf",
+          "location": "line 10",
+          "contains": "binlog_transaction_dependency_tracking=WRITESET"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+        "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html"
+      ]
+    },
+    {
+      "check_id": "config.removed-variable",
+      "severity": "blocker",
+      "evidence": [
+        {
+          "input": "mycnf",
+          "location": "line 11",
+          "contains": "transaction_write_set_extraction=XXHASH64"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html"
+      ]
+    }
+  ],
+  "must_not_find": [
+    {
+      "check_id": "config.removed-variable",
+      "input": "mycnf",
+      "location": "line 6",
+      "contains": "relay-log=relay-bin",
+      "why": "Not removed in 8.4."
+    },
+    {
+      "check_id": "config.removed-variable",
+      "input": "mycnf",
+      "location": "line 12",
+      "contains": "replica_parallel_workers=4",
+      "why": "Current replica option name, not removed."
+    },
+    {
+      "check_id": "config.removed-variable",
+      "input": "mycnf",
+      "location": "line 5",
+      "contains": "log-bin=binlog",
+      "why": "Not removed in 8.4."
+    }
+  ],
+  "not_checked": [
+    "replication.legacy-syntax",
+    "config.new-defaults",
+    "upstream.upgrade-checker"
+  ]
+}

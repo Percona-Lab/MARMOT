@@ -1,0 +1,14 @@
+{
+  "marmot_request_version": "0.1",
+  "product": "pxc",
+  "target_version": "8.4",
+  "topology": {
+    "type": "pxc_cluster"
+  },
+  "inputs": [
+    {
+      "kind": "show_variables",
+      "path": "show_variables.tsv"
+    }
+  ]
+}

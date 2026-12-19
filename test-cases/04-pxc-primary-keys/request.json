@@ -1,0 +1,20 @@
+{
+  "marmot_request_version": "0.1",
+  "product": "pxc",
+  "source_version": "8.0.43",
+  "target_version": "8.4",
+  "topology": {
+    "type": "pxc_cluster",
+    "nodes": 3
+  },
+  "inputs": [
+    {
+      "kind": "mycnf",
+      "path": "my.cnf"
+    },
+    {
+      "kind": "schema_ddl",
+      "path": "schema.sql"
+    }
+  ]
+}
