@@ -18,10 +18,11 @@
 | [01-ps-removed-variables](01-ps-removed-variables/) | PS | my.cnf | Five removed options, including a dashed spelling. A commented-out option, `log-bin` and a `[client]` group must not be flagged. |
 | [02-ps-auth-and-defaults](02-ps-auth-and-defaults/) | PS | my.cnf, SHOW VARIABLES | `mysql_native_password` accounts, InnoDB defaults that change in 8.4, and an override that pins an old default. A variable set in my.cnf must not be reported as a default change. |
 | [03-ps-async-replica](03-ps-async-replica/) | PS | my.cnf | Replication options removed in 8.4 on a replica. Current replica option names must not be flagged. Legacy replication statements in scripts are listed as not checked. |
-| [04-pxc-primary-keys](04-pxc-primary-keys/) | PXC | my.cnf, schema DDL | Tables without a primary key under the default strict mode. A table with only a unique key still counts as having no primary key. |
+| [04-pxc-primary-keys](04-pxc-primary-keys/) | PXC | my.cnf, schema DDL | Tables without a primary key under the default strict mode, target 8.4 (latest): low findings, and the 8.4.11 DDL block must not fire. A table with only a unique key still counts as having no primary key. |
 | [05-pxc-partial-input](05-pxc-partial-input/) | PXC | SHOW VARIABLES only | No source version in the request, so MARMOT reads it from SHOW VARIABLES. Removed variables listed by SHOW VARIABLES must not be reported as config problems. Most checks are listed as not checked. |
+| [06-pxc-target-8411](06-pxc-target-8411/) | PXC | my.cnf, schema DDL | Case 04 with the target pinned to 8.4.11, where strict mode also blocks CREATE and ALTER of those tables: high findings. |
 
-The worked example in [agent/examples/pxc-3-node/](../agent/examples/pxc-3-node/) is a full report and can serve as a sixth case.
+The worked example in [agent/examples/pxc-3-node/](../agent/examples/pxc-3-node/) is a full report and can serve as one more case.
 
 ## Case layout
 

@@ -3,13 +3,14 @@
   "case": "04-pxc-primary-keys",
   "request": "request.json",
   "checks_in_scope": [
-    "cluster.strict-mode-primary-key"
+    "cluster.strict-mode-primary-key",
+    "cluster.pk-ddl-blocked"
   ],
-  "overall_risk_at_least": "high",
+  "overall_risk_at_least": "low",
   "findings": [
     {
       "check_id": "cluster.strict-mode-primary-key",
-      "severity": "high",
+      "severity": "low",
       "evidence": [
         {
           "input": "schema_ddl",
@@ -23,13 +24,13 @@
         }
       ],
       "cite_one_of": [
-        "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html",
-        "https://docs.percona.com/percona-xtradb-cluster/8.0/strict-mode.html"
+        "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.13-13.html",
+        "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html"
       ]
     },
     {
       "check_id": "cluster.strict-mode-primary-key",
-      "severity": "high",
+      "severity": "low",
       "evidence": [
         {
           "input": "schema_ddl",
@@ -43,8 +44,8 @@
         }
       ],
       "cite_one_of": [
-        "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html",
-        "https://docs.percona.com/percona-xtradb-cluster/8.0/strict-mode.html"
+        "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.13-13.html",
+        "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html"
       ]
     }
   ],
@@ -55,6 +56,13 @@
       "location": "lines 4-8",
       "contains": "CREATE TABLE crm.accounts",
       "why": "Has an explicit primary key."
+    },
+    {
+      "check_id": "cluster.pk-ddl-blocked",
+      "input": "schema_ddl",
+      "location": "lines 16-19",
+      "contains": "CREATE TABLE crm.notes",
+      "why": "The target is 8.4 (latest). PXC 8.4.13-13 reverts the 8.4.11 DDL block."
     }
   ],
   "not_checked": [
