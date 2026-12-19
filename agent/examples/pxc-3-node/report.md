@@ -10,7 +10,7 @@
 | Upgrade | 8.0.36 to 8.4 |
 | XtraBackup installed | 8.0.35-30 |
 | Overall risk | **Blocker** |
-| Findings | 3 blocker, 3 high, 1 medium |
+| Findings | 3 blocker, 2 high, 1 medium, 1 low |
 | Inputs received | my.cnf, schema DDL |
 | Not checked | 4 checks (see below) |
 
@@ -44,13 +44,6 @@
 - **Action:** Inventory accounts that use `mysql_native_password`, check that drivers and clients support `caching_sha2_password` and TLS, and plan the account migration. For temporary compatibility only, add `mysql_native_password=ON` to the `[mysqld]` section. The plugin is removed entirely in the 9.x series.
 - **Sources:** [Breaking and incompatible changes in 8.4](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html), [Authentication methods](https://docs.percona.com/percona-server/8.4/authentication-methods.html)
 
-### F5. High: shop.order_audit has no primary key, which PXC 8.4.11 and later refuse to alter under ENFORCING
-
-- **Evidence:** schema.sql lines 11-15, table `shop.order_audit`; my.cnf line 9: `pxc_strict_mode=ENFORCING`
-- **Impact:** From PXC 8.4.11, `pxc_strict_mode` ENFORCING or MASTER also enables `sql_require_primary_key` globally. Tables without a primary key can no longer be created or altered, and setting `sql_require_primary_key` to OFF returns an error while the mode is ENFORCING or MASTER. Any later schema change to `shop.order_audit` fails.
-- **Action:** Add a primary key to `shop.order_audit` before the upgrade. Choose the key with the application team: MARMOT does not pick one.
-- **Sources:** [Percona XtraDB Cluster 8.4.11-11 release notes](https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html)
-
 ### F6. High: XtraBackup 8.0 cannot back up the cluster after the upgrade
 
 - **Evidence:** request: XtraBackup 8.0.35-30
@@ -64,6 +57,13 @@
 - **Impact:** The PXC upgrade guide says to upgrade to the latest 8.0 release before upgrading to 8.4. Working offline, MARMOT cannot tell whether 8.0.36 is the latest 8.0 release.
 - **Action:** Check the latest PXC 8.0 release, and upgrade every node to it first if this cluster is behind.
 - **Sources:** [Upgrade Percona XtraDB Cluster](https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html)
+
+### F5. Low: shop.order_audit has no primary key, so strict mode denies DML on it
+
+- **Evidence:** schema.sql lines 11-15, table `shop.order_audit`; my.cnf line 9: `pxc_strict_mode=ENFORCING`
+- **Impact:** Under `pxc_strict_mode` ENFORCING or MASTER, PXC denies DML on tables without a primary key, in 8.0 and in 8.4, so the upgrade itself does not change this. PXC 8.4.11 also blocked CREATE and ALTER of such tables. PXC 8.4.13-13 reverts that, so the target of 8.4 (latest) is not affected.
+- **Action:** Add a primary key to `shop.order_audit`. Choose the key with the application team: MARMOT does not pick one. Do not target a PXC release from 8.4.11 up to 8.4.13 while tables without a primary key remain.
+- **Sources:** [Percona XtraDB Cluster 8.4.13-13 release notes](https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.13-13.html), [Percona XtraDB Cluster 8.4.11-11 release notes](https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html)
 
 ## Not checked
 
@@ -83,7 +83,7 @@
    ```sql
    SELECT user, host FROM mysql.user WHERE plugin = 'mysql_native_password';
    ```
-5. **Add a primary key to shop.order_audit.** Agree on the key with the application team and apply it in a normal change window before the upgrade. (F5) [Source](https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html)
+5. **Add a primary key to shop.order_audit.** Agree on the key with the application team and apply it in a normal change window. The upgrade to 8.4.13 or later does not require it, but it lifts the DML restriction and removes the risk if a release from 8.4.11 up to 8.4.13 is ever used. (F5) [Source](https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.13-13.html)
 6. **Compare the Galera protocol version.** Run this on a cluster member and on the first upgraded node, and compare the results. A node with a newer protocol version cannot join a cluster running an older one. [Source](https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html)
    ```sql
    SHOW GLOBAL STATUS LIKE 'wsrep_protocol_version';
@@ -128,6 +128,7 @@ All verified with percona-dk on 2026-12-19.
 - [Downgrade Percona Server for MySQL](https://docs.percona.com/percona-server/8.4/downgrade.html)
 - [Upgrade Percona XtraDB Cluster](https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html)
 - [Percona XtraDB Cluster 8.4.11-11 release notes](https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html)
+- [Percona XtraDB Cluster 8.4.13-13 release notes](https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.13-13.html)
 - [Percona XtraBackup 8.4.0-1 release notes](https://docs.percona.com/percona-xtrabackup/8.4/release-notes/8.4.0-1.html)
 - [The xtrabackup command-line options](https://docs.percona.com/percona-xtrabackup/8.0/xtrabackup-option-reference.html)
 - [Operating system user for xtrabackup](https://docs.percona.com/percona-xtrabackup/8.0/backup-os-user.html)

@@ -127,15 +127,22 @@
       "id": "F5",
       "check_id": "cluster.strict-mode-primary-key",
       "category": "cluster",
-      "severity": "high",
-      "title": "shop.order_audit has no primary key, which PXC 8.4.11 and later refuse to alter under ENFORCING",
+      "severity": "low",
+      "title": "shop.order_audit has no primary key, so strict mode denies DML on it",
       "evidence": [
         { "input": "schema_ddl", "location": "lines 11-15, table shop.order_audit", "excerpt": "CREATE TABLE shop.order_audit ( order_id ..., event ..., logged_at ... ) ENGINE=InnoDB;" },
         { "input": "mycnf", "location": "line 9", "excerpt": "pxc_strict_mode=ENFORCING" }
       ],
-      "impact": "From PXC 8.4.11, pxc_strict_mode ENFORCING or MASTER also enables sql_require_primary_key globally. Tables without a primary key can no longer be created or altered, and setting sql_require_primary_key to OFF returns an error while the mode is ENFORCING or MASTER. Any later schema change to shop.order_audit fails.",
-      "action": "Add a primary key to shop.order_audit before the upgrade. Choose the key with the application team: MARMOT does not pick one.",
+      "impact": "Under pxc_strict_mode ENFORCING or MASTER, PXC denies DML on tables without a primary key, in 8.0 and in 8.4, so the upgrade itself does not change this. PXC 8.4.11 also blocked CREATE and ALTER of such tables. PXC 8.4.13-13 reverts that, so the target of 8.4 (latest) is not affected.",
+      "action": "Add a primary key to shop.order_audit. Choose the key with the application team: MARMOT does not pick one. Do not target a PXC release from 8.4.11 up to 8.4.13 while tables without a primary key remain.",
       "citations": [
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.13-13.html",
+          "title": "Percona XtraDB Cluster 8.4.13-13 release notes",
+          "section": "Improvements: PXC-5341",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
         {
           "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html",
           "title": "Percona XtraDB Cluster 8.4.11-11 release notes",
@@ -309,11 +316,11 @@
       "order": 5,
       "phase": "pre",
       "title": "Add a primary key to shop.order_audit",
-      "detail": "Agree on the key with the application team and apply it in a normal change window before the upgrade.",
+      "detail": "Agree on the key with the application team and apply it in a normal change window. The upgrade to 8.4.13 or later does not require it, but it lifts the DML restriction and removes the risk if a release from 8.4.11 up to 8.4.13 is ever used.",
       "citations": [
         {
-          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html",
-          "title": "Percona XtraDB Cluster 8.4.11-11 release notes",
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.13-13.html",
+          "title": "Percona XtraDB Cluster 8.4.13-13 release notes",
           "source": "percona",
           "verified_on": "2026-12-19"
         }
