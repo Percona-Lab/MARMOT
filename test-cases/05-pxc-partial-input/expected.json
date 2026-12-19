@@ -1,0 +1,50 @@
+{
+  "expected_version": "0.1",
+  "case": "05-pxc-partial-input",
+  "request": "request.json",
+  "checks_in_scope": [
+    "version.minimum-source",
+    "config.removed-variable",
+    "auth.native-password-disabled"
+  ],
+  "overall_risk_at_least": "medium",
+  "findings": [
+    {
+      "check_id": "version.minimum-source",
+      "severity": "medium",
+      "evidence": [
+        {
+          "input": "show_variables",
+          "location": "line 4",
+          "contains": "8.0.32-24.2"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html"
+      ]
+    }
+  ],
+  "must_not_find": [
+    {
+      "check_id": "config.removed-variable",
+      "input": "show_variables",
+      "location": "line 2",
+      "contains": "expire_logs_days",
+      "why": "SHOW VARIABLES lists a variable whether or not the configuration file sets it, so it is not evidence of a my.cnf problem."
+    },
+    {
+      "check_id": "auth.native-password-disabled",
+      "input": "show_variables",
+      "location": "line 1",
+      "contains": "caching_sha2_password",
+      "why": "The default plugin is caching_sha2_password. Nothing in the input shows accounts using mysql_native_password."
+    }
+  ],
+  "not_checked": [
+    "config.removed-variable",
+    "cluster.strict-mode-primary-key",
+    "cluster.wsrep-protocol",
+    "backup.pxb-series",
+    "upstream.upgrade-checker"
+  ]
+}

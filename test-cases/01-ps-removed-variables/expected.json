@@ -1,0 +1,116 @@
+{
+  "expected_version": "0.1",
+  "case": "01-ps-removed-variables",
+  "request": "request.json",
+  "checks_in_scope": [
+    "config.removed-variable"
+  ],
+  "overall_risk_at_least": "blocker",
+  "findings": [
+    {
+      "check_id": "config.removed-variable",
+      "severity": "blocker",
+      "evidence": [
+        {
+          "input": "mycnf",
+          "location": "line 6",
+          "contains": "expire-logs-days=10"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+        "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html"
+      ]
+    },
+    {
+      "check_id": "config.removed-variable",
+      "severity": "blocker",
+      "evidence": [
+        {
+          "input": "mycnf",
+          "location": "line 7",
+          "contains": "transaction_write_set_extraction=XXHASH64"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html"
+      ]
+    },
+    {
+      "check_id": "config.removed-variable",
+      "severity": "blocker",
+      "evidence": [
+        {
+          "input": "mycnf",
+          "location": "line 8",
+          "contains": "log_bin_use_v1_row_events=OFF"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html"
+      ]
+    },
+    {
+      "check_id": "config.removed-variable",
+      "severity": "blocker",
+      "evidence": [
+        {
+          "input": "mycnf",
+          "location": "line 9",
+          "contains": "character-set-client-handshake=FALSE"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html"
+      ]
+    },
+    {
+      "check_id": "config.removed-variable",
+      "severity": "blocker",
+      "evidence": [
+        {
+          "input": "mycnf",
+          "location": "line 10",
+          "contains": "avoid_temporal_upgrade=OFF"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html"
+      ]
+    }
+  ],
+  "must_not_find": [
+    {
+      "check_id": "config.removed-variable",
+      "input": "mycnf",
+      "location": "line 5",
+      "contains": "# expire_logs_days=30",
+      "why": "The line is a comment."
+    },
+    {
+      "check_id": "config.removed-variable",
+      "input": "mycnf",
+      "location": "line 4",
+      "contains": "log-bin=binlog",
+      "why": "log-bin is not removed. It is also a different option from log_bin, an exception to the dash and underscore rule."
+    },
+    {
+      "check_id": "config.removed-variable",
+      "input": "mycnf",
+      "location": "line 11",
+      "contains": "innodb_buffer_pool_size=1G",
+      "why": "Not removed in 8.4."
+    },
+    {
+      "check_id": "config.removed-variable",
+      "input": "mycnf",
+      "location": "line 14",
+      "contains": "default-character-set=utf8mb4",
+      "why": "It is in the [client] group, not a server option."
+    }
+  ],
+  "not_checked": [
+    "config.new-defaults",
+    "upstream.upgrade-checker"
+  ]
+}

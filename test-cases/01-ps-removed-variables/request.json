@@ -1,0 +1,15 @@
+{
+  "marmot_request_version": "0.1",
+  "product": "ps",
+  "source_version": "8.0.40",
+  "target_version": "8.4",
+  "topology": {
+    "type": "standalone"
+  },
+  "inputs": [
+    {
+      "kind": "mycnf",
+      "path": "my.cnf"
+    }
+  ]
+}

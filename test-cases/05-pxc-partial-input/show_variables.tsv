@@ -1,0 +1,4 @@
+default_authentication_plugin	caching_sha2_password
+expire_logs_days	0
+pxc_strict_mode	ENFORCING
+version	8.0.32-24.2
