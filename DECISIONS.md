@@ -45,3 +45,15 @@ Open items:
 - Confirm each vendor (Anthropic, OpenAI, GitHub, xAI) is company-approved for this use.
 - Confirm percona-dk can be reached over HTTP, which Grok's remote MCP tools in the xAI API need.
 - Confirm whether the Grok CLI reads AGENTS.md.
+
+## 2026-12-19: Input and report formats, version 0.1
+
+Defined in agent/FORMATS.md, with JSON schemas in agent/schema/ (issue #3). Key choices:
+
+- Requests cover `ps` or `pxc`. PXB is handled through `pxb_version` and a backup section, not as a product of its own.
+- A request needs at least a `my.cnf` or `SHOW VARIABLES`. Everything else is optional.
+- Missing input never leads to a guess. Checks that cannot run are listed under `not_checked` with the inputs they need.
+- No citation, no finding: every finding and every plan, rollback and backup step carries at least one citation. Items marked unverified in knowledge/ never appear in a report.
+- Five severities: blocker, high, medium, low, info.
+- Secrets, hostnames and IP addresses are redacted before inputs leave the user's machine or appear in a report.
+- The MySQL Shell Upgrade Checker's JSON report is an optional input, so MARMOT does not repeat generic MySQL checks.

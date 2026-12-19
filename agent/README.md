@@ -17,7 +17,7 @@ See "Supported AI tools" in [AGENTS.md](../AGENTS.md) for the design rules.
 
 ## Status
 
-No code yet. This folder is a placeholder until the input and output formats are defined (tracked in a GitHub Issue).
+No code yet. The input and output formats are defined in [FORMATS.md](FORMATS.md), with JSON schemas in [schema/](schema/) and a worked example in [examples/pxc-3-node/](examples/pxc-3-node/). The check engine is next (issue #4).
 
 ## Design constraints
 

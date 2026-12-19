@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Percona-Lab/MARMOT/agent/schema/report.schema.json",
+  "title": "MARMOT risk report",
+  "description": "What MARMOT returns. Every finding and every step carries at least one citation. See agent/FORMATS.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "marmot_report_version",
+    "generated_at",
+    "request",
+    "overall_risk",
+    "findings",
+    "not_checked",
+    "upgrade_plan",
+    "rollback",
+    "backup"
+  ],
+  "properties": {
+    "marmot_report_version": { "const": "0.1" },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["product", "target_version", "inputs_received"],
+      "properties": {
+        "product": { "enum": ["ps", "pxc"] },
+        "source_version": { "type": "string" },
+        "target_version": { "type": "string" },
+        "pxb_version": { "type": "string" },
+        "topology": { "type": "object" },
+        "inputs_received": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/input_kind" }
+        }
+      }
+    },
+    "overall_risk": {
+      "enum": ["blocker", "high", "medium", "low", "info", "none_found"]
+    },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+    "not_checked": { "type": "array", "items": { "$ref": "#/$defs/not_checked" } },
+    "upgrade_plan": { "type": "array", "items": { "$ref": "#/$defs/step" } },
+    "rollback": { "type": "array", "items": { "$ref": "#/$defs/step" } },
+    "backup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required_pxb_series", "steps"],
+      "properties": {
+        "required_pxb_series": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["before_upgrade", "after_upgrade", "citations"],
+          "properties": {
+            "before_upgrade": { "type": "string" },
+            "after_upgrade": { "type": "string" },
+            "citations": { "$ref": "#/$defs/citations" }
+          }
+        },
+        "steps": { "type": "array", "items": { "$ref": "#/$defs/step" } }
+      }
+    }
+  },
+  "$defs": {
+    "input_kind": {
+      "enum": [
+        "mycnf",
+        "schema_ddl",
+        "show_variables",
+        "show_global_status",
+        "pt_summary",
+        "pt_mysql_summary",
+        "upgrade_checker_json"
+      ]
+    },
+    "severity": { "enum": ["blocker", "high", "medium", "low", "info"] },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "title", "source", "verified_on"],
+      "properties": {
+        "url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "title": { "type": "string", "minLength": 1 },
+        "section": { "type": "string" },
+        "source": { "enum": ["percona", "upstream"] },
+        "verified_on": { "type": "string", "format": "date" }
+      }
+    },
+    "citations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/citation" }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["input", "location", "excerpt"],
+      "properties": {
+        "input": { "anyOf": [{ "$ref": "#/$defs/input_kind" }, { "const": "request" }] },
+        "location": { "type": "string", "minLength": 1 },
+        "excerpt": { "type": "string" }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "check_id",
+        "category",
+        "severity",
+        "title",
+        "evidence",
+        "impact",
+        "action",
+        "citations"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^F\\d+$" },
+        "check_id": { "type": "string", "pattern": "^[a-z]+\\.[a-z0-9-]+$" },
+        "category": {
+          "enum": ["config", "auth", "replication", "cluster", "schema", "backup", "version", "tooling"]
+        },
+        "severity": { "$ref": "#/$defs/severity" },
+        "title": { "type": "string", "minLength": 1 },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/evidence" }
+        },
+        "impact": { "type": "string", "minLength": 1 },
+        "action": { "type": "string", "minLength": 1 },
+        "citations": { "$ref": "#/$defs/citations" }
+      }
+    },
+    "not_checked": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["check_id", "reason", "needs"],
+      "properties": {
+        "check_id": { "type": "string", "pattern": "^[a-z]+\\.[a-z0-9-]+$" },
+        "reason": { "type": "string", "minLength": 1 },
+        "needs": { "type": "array", "items": { "$ref": "#/$defs/input_kind" } },
+        "citations": { "$ref": "#/$defs/citations" }
+      }
+    },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "text"],
+      "properties": {
+        "type": { "enum": ["shell", "sql"] },
+        "text": { "type": "string", "minLength": 1 }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["order", "phase", "title", "detail", "citations"],
+      "properties": {
+        "order": { "type": "integer", "minimum": 1 },
+        "phase": { "enum": ["pre", "upgrade", "post", "rollback"] },
+        "title": { "type": "string", "minLength": 1 },
+        "detail": { "type": "string", "minLength": 1 },
+        "commands": { "type": "array", "items": { "$ref": "#/$defs/command" } },
+        "citations": { "$ref": "#/$defs/citations" },
+        "related_findings": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^F\\d+$" }
+        }
+      }
+    }
+  }
+}

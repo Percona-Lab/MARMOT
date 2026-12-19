@@ -1,0 +1,503 @@
+{
+  "marmot_report_version": "0.1",
+  "generated_at": "2026-12-19T00:00:00Z",
+  "request": {
+    "product": "pxc",
+    "source_version": "8.0.36",
+    "target_version": "8.4",
+    "pxb_version": "8.0.35-30",
+    "topology": { "type": "pxc_cluster", "nodes": 3 },
+    "inputs_received": ["mycnf", "schema_ddl"]
+  },
+  "overall_risk": "blocker",
+  "findings": [
+    {
+      "id": "F1",
+      "check_id": "config.removed-variable",
+      "category": "config",
+      "severity": "blocker",
+      "title": "default_authentication_plugin is removed in 8.4",
+      "evidence": [
+        { "input": "mycnf", "location": "line 6", "excerpt": "default_authentication_plugin=mysql_native_password" }
+      ],
+      "impact": "If a removed option is still in the configuration file, the first 8.4 start aborts with an unknown variable error after the data directory has already been upgraded. The 8.0 server can no longer start that data directory, so going back means restoring a backup.",
+      "action": "Remove this line from every node before the first 8.4 start. The replacement is authentication_policy. See F4 for the authentication change this line implies.",
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "Compatibility and removed items in 8.4",
+          "section": "Removed server and replication system variables",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "Upgrade checklist for 8.4",
+          "section": "Pre-upgrade checks: Configuration file",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "id": "F2",
+      "check_id": "config.removed-variable",
+      "category": "config",
+      "severity": "blocker",
+      "title": "expire_logs_days is removed in 8.4",
+      "evidence": [
+        { "input": "mycnf", "location": "line 7", "excerpt": "expire_logs_days=7" }
+      ],
+      "impact": "Same as F1: the first 8.4 start aborts after the data directory has already been upgraded.",
+      "action": "Replace this line with binlog_expire_logs_seconds=604800 (7 days) on every node before the first 8.4 start.",
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "Compatibility and removed items in 8.4",
+          "section": "Removed server and replication system variables",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "Upgrade checklist for 8.4",
+          "section": "Pre-upgrade checks: Configuration file",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "id": "F3",
+      "check_id": "config.removed-variable",
+      "category": "config",
+      "severity": "blocker",
+      "title": "binlog_transaction_dependency_tracking is removed in 8.4",
+      "evidence": [
+        { "input": "mycnf", "location": "line 8", "excerpt": "binlog_transaction_dependency_tracking=WRITESET" }
+      ],
+      "impact": "Same as F1: the first 8.4 start aborts after the data directory has already been upgraded.",
+      "action": "Remove this line on every node before the first 8.4 start. No replacement is needed: the functionality is now internal, and WRITESET is the default and only mode.",
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "Compatibility and removed items in 8.4",
+          "section": "Removed server and replication system variables",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "Upgrade checklist for 8.4",
+          "section": "Pre-upgrade checks: Configuration file",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "check_id": "auth.native-password-disabled",
+      "category": "auth",
+      "severity": "high",
+      "title": "Accounts likely use mysql_native_password, which 8.4 disables by default",
+      "evidence": [
+        { "input": "mycnf", "location": "line 6", "excerpt": "default_authentication_plugin=mysql_native_password" }
+      ],
+      "impact": "This server creates new accounts with mysql_native_password by default, so application accounts probably use it. In 8.4, mysql_native_password is disabled by default and new accounts default to caching_sha2_password. Accounts that still use mysql_native_password cannot log in after the upgrade unless the plugin is re-enabled.",
+      "action": "Inventory accounts that use mysql_native_password, check that drivers and clients support caching_sha2_password and TLS, and plan the account migration. For temporary compatibility only, add mysql_native_password=ON to the [mysqld] section. The plugin is removed entirely in the 9.x series.",
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "Breaking and incompatible changes in 8.4",
+          "section": "Authentication and user management",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/authentication-methods.html",
+          "title": "Authentication methods",
+          "section": "Version changes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "id": "F5",
+      "check_id": "cluster.strict-mode-primary-key",
+      "category": "cluster",
+      "severity": "high",
+      "title": "shop.order_audit has no primary key, which PXC 8.4.11 and later refuse to alter under ENFORCING",
+      "evidence": [
+        { "input": "schema_ddl", "location": "lines 11-15, table shop.order_audit", "excerpt": "CREATE TABLE shop.order_audit ( order_id ..., event ..., logged_at ... ) ENGINE=InnoDB;" },
+        { "input": "mycnf", "location": "line 9", "excerpt": "pxc_strict_mode=ENFORCING" }
+      ],
+      "impact": "From PXC 8.4.11, pxc_strict_mode ENFORCING or MASTER also enables sql_require_primary_key globally. Tables without a primary key can no longer be created or altered, and setting sql_require_primary_key to OFF returns an error while the mode is ENFORCING or MASTER. Any later schema change to shop.order_audit fails.",
+      "action": "Add a primary key to shop.order_audit before the upgrade. Choose the key with the application team: MARMOT does not pick one.",
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html",
+          "title": "Percona XtraDB Cluster 8.4.11-11 release notes",
+          "section": "Improvements: PXC-5106",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "id": "F6",
+      "check_id": "backup.pxb-series",
+      "category": "backup",
+      "severity": "high",
+      "title": "XtraBackup 8.0 cannot back up the cluster after the upgrade",
+      "evidence": [
+        { "input": "request", "location": "pxb_version", "excerpt": "8.0.35-30" }
+      ],
+      "impact": "The XtraBackup 8.0 series backs up 8.0 servers. XtraBackup 8.4 backs up 8.4 servers only and does not support 8.0. Once nodes run 8.4, backups taken with the installed 8.0 series stop working until XtraBackup 8.4 is installed.",
+      "action": "Take the pre-upgrade backup with the installed XtraBackup 8.0. Install XtraBackup 8.4 before or during the database upgrade, and take a new full backup once the cluster runs 8.4.",
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "Compatibility and removed items in 8.4",
+          "section": "Third-party tool compatibility: Percona XtraBackup (PXB)",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-xtrabackup/8.4/release-notes/8.4.0-1.html",
+          "title": "Percona XtraBackup 8.4.0-1 release notes",
+          "section": "Release highlights",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "id": "F7",
+      "check_id": "version.minimum-source",
+      "category": "version",
+      "severity": "medium",
+      "title": "Upgrade to the latest PXC 8.0 release before upgrading to 8.4",
+      "evidence": [
+        { "input": "request", "location": "source_version", "excerpt": "8.0.36" }
+      ],
+      "impact": "The PXC upgrade guide says to upgrade to the latest 8.0 release before upgrading to 8.4. Working offline, MARMOT cannot tell whether 8.0.36 is the latest 8.0 release.",
+      "action": "Check the latest PXC 8.0 release, and upgrade every node to it first if this cluster is behind.",
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html",
+          "title": "Upgrade Percona XtraDB Cluster",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    }
+  ],
+  "not_checked": [
+    {
+      "check_id": "config.new-defaults",
+      "reason": "Changed defaults can only be compared against running values.",
+      "needs": ["show_variables"]
+    },
+    {
+      "check_id": "cluster.wsrep-protocol",
+      "reason": "A node with a newer Galera protocol version cannot join a cluster running an older one. Checking this needs wsrep_protocol_version from the cluster.",
+      "needs": ["show_global_status"],
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html",
+          "title": "Upgrade Percona XtraDB Cluster",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "check_id": "replication.legacy-syntax",
+      "reason": "Scripts and application code are not MARMOT inputs. Review them by hand for statements removed in 8.4, such as CHANGE MASTER TO, SHOW SLAVE STATUS and RESET MASTER.",
+      "needs": [],
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "Compatibility and removed items in 8.4",
+          "section": "Removed server options, SQL statements, and status variables",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "check_id": "upstream.upgrade-checker",
+      "reason": "The MySQL Shell Upgrade Checker covers generic MySQL checks, such as reserved keywords and invalid objects, that MARMOT does not repeat.",
+      "needs": ["upgrade_checker_json"]
+    }
+  ],
+  "upgrade_plan": [
+    {
+      "order": 1,
+      "phase": "pre",
+      "title": "Upgrade every node to the latest PXC 8.0 release",
+      "detail": "Do this first if the cluster is behind the latest 8.0 release.",
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html",
+          "title": "Upgrade Percona XtraDB Cluster",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "related_findings": ["F7"]
+    },
+    {
+      "order": 2,
+      "phase": "pre",
+      "title": "Take and prepare a full backup with XtraBackup 8.0",
+      "detail": "See the backup section. Do not continue until the backup is prepared and tested.",
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "Upgrade checklist for 8.4",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "related_findings": ["F6"]
+    },
+    {
+      "order": 3,
+      "phase": "pre",
+      "title": "Fix the configuration file on every node",
+      "detail": "Remove default_authentication_plugin and binlog_transaction_dependency_tracking. Replace expire_logs_days=7 with binlog_expire_logs_seconds=604800. Decide on authentication first (step 4), because it decides whether mysql_native_password=ON is added for now.",
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "Compatibility and removed items in 8.4",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "Upgrade checklist for 8.4",
+          "section": "Pre-upgrade checks: Configuration file",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "related_findings": ["F1", "F2", "F3"]
+    },
+    {
+      "order": 4,
+      "phase": "pre",
+      "title": "Inventory accounts that use mysql_native_password",
+      "detail": "Migrate them to caching_sha2_password after checking client and driver support, or plan to add mysql_native_password=ON to [mysqld] as a temporary measure.",
+      "commands": [
+        { "type": "sql", "text": "SELECT user, host FROM mysql.user WHERE plugin = 'mysql_native_password';" }
+      ],
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "Upgrade checklist for 8.4",
+          "section": "Pre-upgrade checks: Authentication and connectivity",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "related_findings": ["F4"]
+    },
+    {
+      "order": 5,
+      "phase": "pre",
+      "title": "Add a primary key to shop.order_audit",
+      "detail": "Agree on the key with the application team and apply it in a normal change window before the upgrade.",
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html",
+          "title": "Percona XtraDB Cluster 8.4.11-11 release notes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "related_findings": ["F5"]
+    },
+    {
+      "order": 6,
+      "phase": "upgrade",
+      "title": "Compare the Galera protocol version",
+      "detail": "Run this on a cluster member and on the first upgraded node, and compare the results. A node with a newer protocol version cannot join a cluster running an older one.",
+      "commands": [
+        { "type": "sql", "text": "SHOW GLOBAL STATUS LIKE 'wsrep_protocol_version';" }
+      ],
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html",
+          "title": "Upgrade Percona XtraDB Cluster",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "order": 7,
+      "phase": "upgrade",
+      "title": "Upgrade one node at a time (in-place rolling upgrade)",
+      "detail": "Check the application can run on a smaller cluster first. For each node: stop it, uninstall the PXC 8.0 packages without deleting the data directory, install the PXC 8.4 packages, validate the configuration, then start mysqld and wait for the node to sync. During the upgrade, send application writes only to nodes still on 8.0. On RPM systems, run the validation after installing the 8.4 packages and before starting the server. DEB packages start the server during install, so validate on a staging host first. Package names and repository setup are tracked in packaging/ (issue #2).",
+      "commands": [
+        { "type": "shell", "text": "sudo mysqld --validate-config --user=mysql" }
+      ],
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html",
+          "title": "Upgrade Percona XtraDB Cluster",
+          "section": "In-place rolling upgrade",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "Upgrade checklist for 8.4",
+          "section": "Pre-upgrade checks: Configuration file",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "order": 8,
+      "phase": "post",
+      "title": "Validate the upgrade",
+      "detail": "Check connectivity and authentication, replication health, performance baselines, logs and metrics, and backup and recovery, following the checklist's post-upgrade validation section.",
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade.html",
+          "title": "Upgrade from 8.0 to 8.4 overview",
+          "section": "Step 5: Validate the upgrade",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "order": 9,
+      "phase": "post",
+      "title": "Switch to XtraBackup 8.4 and take a new full backup",
+      "detail": "Backups of the 8.4 cluster need XtraBackup 8.4.",
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "Compatibility and removed items in 8.4",
+          "section": "Third-party tool compatibility: Percona XtraBackup (PXB)",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "related_findings": ["F6"]
+    }
+  ],
+  "rollback": [
+    {
+      "order": 1,
+      "phase": "rollback",
+      "title": "Before a node's first 8.4 start: revert packages and configuration",
+      "detail": "The server upgrades the data directory on its first 8.4 start. Until then, reinstall the PXC 8.0 packages and restore the old configuration file.",
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "Upgrade checklist for 8.4",
+          "section": "Pre-upgrade checks: Configuration file",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "phase": "rollback",
+      "title": "After a node has started on 8.4: restore the XtraBackup 8.0 backup",
+      "detail": "An upgraded data directory cannot go back to 8.0 in place. Moving from 8.4 to 8.0 is only possible through a logical dump and load, or through replication, and only if no new 8.4 functionality has been applied to the data. Restoring the pre-upgrade backup is the dependable route. Note that an 8.0 node cannot join a PXC 8.4 cluster.",
+      "commands": [
+        { "type": "shell", "text": "sudo -u mysql xtrabackup --copy-back --target-dir=/backups/pre-8.4" }
+      ],
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/downgrade.html",
+          "title": "Downgrade Percona Server for MySQL",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html",
+          "title": "Upgrade Percona XtraDB Cluster",
+          "section": "Add 8.4 node to 8.0 cluster",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-xtrabackup/8.0/backup-os-user.html",
+          "title": "Operating system user for xtrabackup",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    }
+  ],
+  "backup": {
+    "required_pxb_series": {
+      "before_upgrade": "8.0",
+      "after_upgrade": "8.4",
+      "citations": [
+        {
+          "url": "https://docs.percona.com/percona-xtrabackup/8.4/release-notes/8.4.0-1.html",
+          "title": "Percona XtraBackup 8.4.0-1 release notes",
+          "section": "Release highlights",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    "steps": [
+      {
+        "order": 1,
+        "phase": "pre",
+        "title": "Take a full backup with XtraBackup 8.0, as the mysql user",
+        "detail": "Run xtrabackup as mysql so the mysql user can read the backup files. The target directory must not already contain files.",
+        "commands": [
+          { "type": "shell", "text": "sudo -u mysql xtrabackup --backup --target-dir=/backups/pre-8.4" }
+        ],
+        "citations": [
+          {
+            "url": "https://docs.percona.com/percona-xtrabackup/8.0/xtrabackup-option-reference.html",
+            "title": "The xtrabackup command-line options",
+            "section": "target-dir",
+            "source": "percona",
+            "verified_on": "2026-12-19"
+          },
+          {
+            "url": "https://docs.percona.com/percona-xtrabackup/8.0/backup-os-user.html",
+            "title": "Operating system user for xtrabackup",
+            "source": "percona",
+            "verified_on": "2026-12-19"
+          }
+        ]
+      },
+      {
+        "order": 2,
+        "phase": "pre",
+        "title": "Prepare the backup",
+        "detail": "Preparing runs recovery on the backup so it is ready to restore.",
+        "commands": [
+          { "type": "shell", "text": "sudo -u mysql xtrabackup --prepare --target-dir=/backups/pre-8.4" }
+        ],
+        "citations": [
+          {
+            "url": "https://docs.percona.com/percona-xtrabackup/8.0/xtrabackup-option-reference.html",
+            "title": "The xtrabackup command-line options",
+            "section": "prepare",
+            "source": "percona",
+            "verified_on": "2026-12-19"
+          }
+        ]
+      }
+    ]
+  }
+}
