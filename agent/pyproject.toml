@@ -1,0 +1,9 @@
+[project]
+name = "marmot"
+version = "0.1.0"
+description = "MARMOT: MySQL Alerts for Risks, Migration Obstacles & Traps. Checks PS and PXC 8.0 setups before an upgrade to 8.4."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+# The engine (marmot/) uses the standard library only. The MCP server needs the official MCP SDK.
+dependencies = ["mcp>=1.2.0,<2"]

@@ -66,3 +66,31 @@ Each case in test-cases/ has an `expected.json` (schema in test-cases/expected.s
 - A case only judges the checks in its `checks_in_scope`, so cases keep passing as new checks are added to the engine.
 - A finding passes if it cites any one of the listed sources, so the engine can choose the most specific page.
 - Evidence carries the expected text at each line, so a case fails loudly if an input file changes under it.
+
+## 2026-12-19: Check engine MVP: standard library only, citations from knowledge/
+
+The first engine and MCP server are in agent/marmot/ (issue #4). Key choices:
+
+- **No dependencies.** The engine and the MCP server (JSON-RPC 2.0 over stdio) use the Python standard library only, including a small validator for MARMOT's own JSON schemas. Nothing to download or get approved, and every AI tool starts it the same way: `python3 agent/run_mcp.py`. The official MCP Python SDK can replace the hand-written transport later if HTTP or other MCP features need it.
+- **Citations come from knowledge/breaking-changes.json**, whose sources are verified with percona-dk and dated. The engine does not call percona-dk at run time. The AI tool connects percona-dk next to MARMOT for follow-up questions.
+- **Checks are added one at a time.** A check that is not implemented is listed under `not_checked` with the inputs it would need. Only `config.removed-variable` runs today. `python3 -m marmot cases` judges implemented checks only.
+- **Redaction matches whole name segments.** Matching any name that contains `auth` would have hidden `default_authentication_plugin`, the evidence for two checks. agent/FORMATS.md is updated to match.
+
+## 2026-12-19: MCP server follows the CAIRN starter pattern
+
+Supersedes the "No dependencies" point of the check engine entry above, for the server layer only.
+
+- agent/mcp_server.py uses FastMCP from the official MCP Python SDK and runs with `uv run --directory agent mcp_server.py`, the pattern [CAIRN](https://github.com/Percona-Lab/CAIRN) scaffolds for Percona MCP servers. It replaces the hand-written stdio server.
+- Why: it is the house pattern, it gives Streamable HTTP (needed for Grok), and it leads to `.mcpb` packaging for Claude Desktop (issue #2).
+- `mcp` is pinned to `>=1.2,<2`. In mcp 2.x, FastMCP was renamed MCPServer and the old import fails on purpose; CAIRN's templates target 1.x. Moving to 2.x is a separate change.
+- The engine in agent/marmot/ stays standard library only, so it runs and is tested without the SDK.
+- CAIRN's credential rules (DOTENV_PATH, `.env` with mode 0600) do not apply: MARMOT has no credentials. If a check ever needs one, those rules apply.
+
+## 2026-12-19: HTTPS mode for remote MCP clients
+
+- `mcp_server.py --https` serves Streamable HTTP over TLS (uvicorn), for clients that only connect to remote servers, such as Grok. Plain `--http` stays localhost only.
+- Off localhost the server needs a bearer token, TLS and `--public-name` (Host header allowlist against DNS rebinding), or it does not start.
+- The token follows CAIRN's credential rules: it lives only in a mode 600 `.env` file found through `DOTENV_PATH` (default `agent/.env`), is created by `--new-token` without being printed, and is never taken from the command line. The file is read with a few lines of standard library code, not python-dotenv, to avoid another dependency.
+- Remote callers may send inputs only as `content`; `path` inputs are refused, so the network cannot read server files.
+- Not decided: where a shared instance runs, its DNS name and certificate, and who may reach it. Customer-derived inputs sent to a shared instance must stay inside Percona systems.
+
