@@ -8,7 +8,7 @@
   - `engine.py`: reads a request, runs the checks, returns a report that matches [schema/report.schema.json](schema/report.schema.json).
   - `mycnf.py`, `redact.py`, `knowledge.py`: option file parsing, redaction, and access to [knowledge/breaking-changes.json](../knowledge/breaking-changes.json).
   - `render.py`: the Markdown report. `cases.py`: scores the engine against [test-cases/](../test-cases/).
-- `mcp_server.py`: the MCP server, built with [CAIRN](https://github.com/Percona-Lab/CAIRN)'s starter pattern on FastMCP (the official MCP Python SDK, pinned below 2). Tools: `marmot_check`, `marmot_list_checks`. Transports: stdio, and Streamable HTTP with `--http [--port N]` (binds to 127.0.0.1).
+- `mcp_server.py`: the MCP server, built with [CAIRN](https://github.com/Percona-Lab/CAIRN)'s starter pattern on FastMCP (the official MCP Python SDK, pinned below 2). Tools: `marmot_check`, `marmot_list_checks`. Transports: stdio; Streamable HTTP on localhost (`--http`); HTTPS with a bearer token (`--https`), see [Serve over HTTPS](#serve-over-https).
 - `pyproject.toml`, `uv.lock`: the server's one dependency, `mcp`. The engine needs none.
 - `tests/`: unit tests. The server tests run under `uv run` and are skipped without the SDK.
 
@@ -37,7 +37,7 @@ uv run python -m unittest discover -s tests -t .
 
 ## Connect an AI tool
 
-MARMOT runs as a local MCP server. It needs [uv](https://docs.astral.sh/uv/), which installs the MCP SDK on first run. MARMOT needs no credentials: there is no `.env` file.
+MARMOT runs as a local MCP server. It needs [uv](https://docs.astral.sh/uv/), which installs the MCP SDK on first run. Local use needs no credentials and no `.env` file.
 
 Use absolute paths. AI tools start servers with a restricted `PATH`, so find uv's full path with `command -v uv` and replace `/path/to/MARMOT` with your clone.
 
@@ -45,9 +45,38 @@ Use absolute paths. AI tools start servers with a restricted `PATH`, so find uv'
 - **Claude Desktop:** in `claude_desktop_config.json`, add `"marmot": {"command": "/abs/path/to/uv", "args": ["run", "--directory", "/path/to/MARMOT/agent", "mcp_server.py"]}` under `mcpServers`.
 - **OpenAI Codex CLI:** `codex mcp add marmot -- /abs/path/to/uv run --directory /path/to/MARMOT/agent mcp_server.py`
 - **GitHub Copilot in VS Code:** in `.vscode/mcp.json`: `{"servers": {"marmot": {"type": "stdio", "command": "/abs/path/to/uv", "args": ["run", "--directory", "/path/to/MARMOT/agent", "mcp_server.py"]}}}`
-- **xAI Grok:** needs a reachable HTTPS endpoint. `mcp_server.py --http` serves Streamable HTTP on localhost; hosting it is not set up yet.
+- **xAI Grok:** connects to remote MCP servers only, so it needs MARMOT served over HTTPS (below), with the server URL and the bearer token entered in Grok's remote MCP settings.
 
 Then ask the assistant to run `marmot_check` on your `my.cnf`, for example with the request in [examples/pxc-3-node/request.json](examples/pxc-3-node/request.json). Also connect percona-dk, so follow-up questions are answered from Percona docs.
+
+## Serve over HTTPS
+
+For clients that cannot start a local process, such as Grok. Run these from the repo root.
+
+1. Create the token. It goes to `agent/.env` with mode 600 and is not printed:
+
+   ```bash
+   uv run --directory agent mcp_server.py --new-token
+   ```
+
+   To keep the file elsewhere, set `DOTENV_PATH` to its path. The server refuses to start if other users can read it.
+2. Get a TLS certificate for the server's DNS name from a public CA (for example Let's Encrypt). Clients reject self-signed certificates.
+3. Start the server:
+
+   ```bash
+   uv run --directory agent mcp_server.py --https --cert /path/fullchain.pem --key /path/privkey.pem --host 0.0.0.0 --port 8443 --public-name marmot.example.com
+   ```
+
+4. Point the client at `https://marmot.example.com:8443/mcp` with the header `Authorization: Bearer <token>`.
+
+Rules the server enforces:
+
+- Off localhost it will not start without TLS, a token and `--public-name`. Requests whose `Host` header is not that name are refused, which blocks DNS rebinding.
+- Requests without the right token get 401.
+- Inputs must be sent as `content`. File `path` inputs are refused, so a remote caller cannot read files on the server.
+- Treat the token like a password: never put it in an MCP config file, a command line or chat. Inputs can still hold hostnames and settings, so run the server only where the people sending them may see them, such as inside the VPN.
+
+Hosting MARMOT for others (a server, a DNS name, a certificate) is not set up yet.
 
 ## Known gaps
 

@@ -37,6 +37,35 @@ class Server(unittest.TestCase):
         text = self.call("marmot_check", {"request": {"product": "ps"}})
         self.assertIn("could not use the request", text)
 
+    def test_remote_refuses_file_paths(self):
+        import mcp_server
+        mcp_server.REMOTE = True
+        try:
+            req = {"marmot_request_version": "0.1", "product": "ps", "inputs": [{"kind": "mycnf", "path": "/etc/hosts"}]}
+            self.assertIn("reads no files", self.call("marmot_check", {"request": req}))
+        finally:
+            mcp_server.REMOTE = False
+
+    def test_bearer_auth(self):
+        import mcp_server
+        seen = []
+
+        async def app(scope, receive, send):
+            seen.append(scope["path"])
+
+        async def run(headers):
+            sent = []
+
+            async def send(msg):
+                sent.append(msg)
+            await mcp_server.BearerAuth(app, "s3cret")({"type": "http", "path": "/mcp", "headers": headers}, None, send)
+            return sent[0]["status"] if sent else 200
+
+        self.assertEqual(asyncio.run(run([])), 401)
+        self.assertEqual(asyncio.run(run([(b"authorization", b"Bearer wrong")])), 401)
+        self.assertEqual(asyncio.run(run([(b"authorization", b"Bearer s3cret")])), 200)
+        self.assertEqual(seen, ["/mcp"])
+
 
 if __name__ == "__main__":
     unittest.main()

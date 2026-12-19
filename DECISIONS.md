@@ -86,3 +86,11 @@ Supersedes the "No dependencies" point of the check engine entry above, for the 
 - The engine in agent/marmot/ stays standard library only, so it runs and is tested without the SDK.
 - CAIRN's credential rules (DOTENV_PATH, `.env` with mode 0600) do not apply: MARMOT has no credentials. If a check ever needs one, those rules apply.
 
+## 2026-12-19: HTTPS mode for remote MCP clients
+
+- `mcp_server.py --https` serves Streamable HTTP over TLS (uvicorn), for clients that only connect to remote servers, such as Grok. Plain `--http` stays localhost only.
+- Off localhost the server needs a bearer token, TLS and `--public-name` (Host header allowlist against DNS rebinding), or it does not start.
+- The token follows CAIRN's credential rules: it lives only in a mode 600 `.env` file found through `DOTENV_PATH` (default `agent/.env`), is created by `--new-token` without being printed, and is never taken from the command line. The file is read with a few lines of standard library code, not python-dotenv, to avoid another dependency.
+- Remote callers may send inputs only as `content`; `path` inputs are refused, so the network cannot read server files.
+- Not decided: where a shared instance runs, its DNS name and certificate, and who may reach it. Customer-derived inputs sent to a shared instance must stay inside Percona systems.
+
