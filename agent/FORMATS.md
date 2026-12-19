@@ -48,7 +48,7 @@ Inputs can hold secrets and identifying details. Before any input leaves the use
 
 - Values of options with a name segment (split on `_` and `-`) equal to `password`, `passwd`, `secret`, `auth`, `token` or `key` are replaced with `<redacted>`. So `wsrep_sst_auth` and `ssl-key` are redacted, while `default_authentication_plugin` is not, because its value is the evidence for a finding.
 - Hostnames and IP addresses in evidence excerpts are replaced with placeholders such as `<host-1>` and `<ip-1>`.
-- Reports never contain row data. `schema_ddl` must not contain `INSERT` statements; if it does, MARMOT rejects the input.
+- Reports never contain row data. `schema_ddl` must not contain top-level `INSERT` or `REPLACE` statements (row data); if it does, MARMOT rejects the input. `INSERT` inside procedures, functions, triggers and events is code, not data, and is accepted.
 
 ## 2. Report
 

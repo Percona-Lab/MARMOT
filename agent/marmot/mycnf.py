@@ -42,9 +42,20 @@ class Option:
 class OptionFile:
     options: list = field(default_factory=list)
     includes: list = field(default_factory=list)  # (line, raw)
+    groups: list = field(default_factory=list)  # (line, name, raw) for every [group] header
 
     def server_options(self):
         return [o for o in self.options if is_server_group(o.group)]
+
+    def server_value(self, name):
+        """The last server-group Option named name (dash/underscore insensitive), or None."""
+        key = normalize(name)
+        hits = [o for o in self.server_options() if o.key == key]
+        return hits[-1] if hits else None
+
+    def first_server_group(self):
+        """(line, raw) of the first server group header, or None."""
+        return next(((n, raw) for n, g, raw in self.groups if is_server_group(g)), None)
 
 
 def parse(text):
@@ -59,6 +70,7 @@ def parse(text):
             continue
         if line.startswith("[") and "]" in line:
             group = line[1:line.index("]")].strip().lower()
+            result.groups.append((n, group, raw.rstrip()))
             continue
         if group is None:
             continue
@@ -72,3 +84,24 @@ def parse(text):
             value = None
         result.options.append(Option(n, group, name, value, raw.rstrip()))
     return result
+
+
+_SIZE = {"k": 1024, "m": 1024 ** 2, "g": 1024 ** 3, "t": 1024 ** 4}
+_BOOL = {"on": "on", "true": "on", "yes": "on", "off": "off", "false": "off", "no": "off"}
+
+
+def comparable(value):
+    """Normalize an option or variable value for comparison with a documented default.
+
+    Booleans become 'on' or 'off', sizes with a K/M/G/T suffix become bytes, and other
+    values are lowercased. A bare option (no value) means ON.
+    """
+    if value is None:
+        return "on"
+    v = str(value).strip().strip("\"'").lower()
+    if v in _BOOL:
+        return _BOOL[v]
+    m = re.fullmatch(r"(\d+)([kmgt])", v)
+    if m:
+        return str(int(m.group(1)) * _SIZE[m.group(2)])
+    return v

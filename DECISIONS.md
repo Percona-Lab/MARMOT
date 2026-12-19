@@ -94,3 +94,12 @@ Supersedes the "No dependencies" point of the check engine entry above, for the 
 - Remote callers may send inputs only as `content`; `path` inputs are refused, so the network cannot read server files.
 - Not decided: where a shared instance runs, its DNS name and certificate, and who may reach it. Customer-derived inputs sent to a shared instance must stay inside Percona systems.
 
+## 2026-12-19: Checks for auth, changed defaults, replication syntax and PXC primary keys
+
+- Seven checks now run. The new ones cover `auth.native-password-disabled`, `config.new-defaults`, `config.old-default-override`, `replication.legacy-syntax`, `cluster.strict-mode-primary-key` and `cluster.pk-ddl-blocked`. Impact and action wording that is not in the knowledge file follows the cited Percona pages (8.4 breaking changes, defaults and tuning, PXC 8.4.11-11 and 8.4.13-13 release notes), read with percona-dk on 2026-12-19.
+- `config.new-defaults` is one grouped finding, as the knowledge file asks, so a report does not list eleven medium findings for one decision.
+- `pxc_strict_mode` comes from my.cnf first, because the upgrade restarts the server and my.cnf decides the mode afterwards. SHOW VARIABLES is used only without my.cnf. With neither, MARMOT assumes the documented default ENFORCING and says so in the finding.
+- `replication.legacy-syntax` reads stored programs only. A top-level `CHANGE MASTER TO` written by an older mysqldump is part of the dump, not of the server being upgraded.
+- Fix from PR #10: `schema_ddl` was rejected when any `insert into` appeared, which refused normal dumps with routines, triggers or events. Only top-level `INSERT` and `REPLACE` statements are rejected now.
+- New test case 07 covers replication syntax in mysqldump format. Every new rule was checked by mutation: breaking it on purpose fails a case or a unit test.
+

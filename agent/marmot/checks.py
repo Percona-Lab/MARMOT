@@ -1,0 +1,363 @@
+"""MARMOT checks. Each check reads the parsed inputs and returns findings.
+
+Every fact a finding states comes from knowledge/breaking-changes.json and the
+Percona pages it cites (verified with percona-dk). Impact and action wording that
+is not in the knowledge file follows those pages, and the page is cited.
+"""
+import re
+from dataclasses import dataclass, field
+
+from . import knowledge, mycnf
+
+CHECKLIST = "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html"
+COMPAT = "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html"
+BREAKING = "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html"
+DEFAULTS = "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.html"
+PXC_8411 = "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html"
+PXC_8413 = "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.13-13.html"
+
+SECTIONS = {
+    BREAKING: {"auth.native-password-disabled": "Authentication and user management",
+               "replication.legacy-syntax": "Replication terminology and commands"},
+    DEFAULTS: {"config.new-defaults": "Notable InnoDB default changes",
+               "config.old-default-override": "Configuration review checklist"},
+    PXC_8411: {"*": "Improvements: PXC-5106"},
+    PXC_8413: {"*": "Improvements: PXC-5341"},
+}
+
+REMOVED_IMPACT = ("If a removed option is still in the configuration file, the first 8.4 start aborts with an "
+                  "unknown variable error after the data directory has already been upgraded. The 8.0 server can "
+                  "no longer start that data directory, so going back means restoring a backup.")
+
+# Inputs each check needs before it can run. A list means all of them; a tuple means any one.
+NEEDS = {
+    "config.removed-variable": ["mycnf"],
+    "auth.native-password-disabled": ("mycnf", "show_variables"),
+    "config.new-defaults": ["show_variables"],
+    "config.old-default-override": ["mycnf"],
+    "replication.legacy-syntax": ["schema_ddl"],
+    "cluster.strict-mode-primary-key": ["schema_ddl"],
+    "cluster.pk-ddl-blocked": ["schema_ddl"],
+}
+
+
+@dataclass
+class Context:
+    doc: dict
+    product: str
+    target: str
+    request: dict
+    red: object
+    mycnf: list = field(default_factory=list)       # [(label, OptionFile)]
+    showvars: list = field(default_factory=list)    # [(label, {key: Var})]
+    ddl: list = field(default_factory=list)         # [(label, [Statement])]
+    notes: list = field(default_factory=list)       # extra not_checked items
+
+    def entries(self, check_id):
+        return [e for e in self.doc["entries"] if e["check_id"] == check_id and knowledge.applies(e, self.product, self.target)]
+
+    def cite(self, url, check_id=None):
+        src = knowledge.source_by_url(self.doc, url)
+        sec = SECTIONS.get(url, {})
+        return knowledge.citation(src, sec.get(check_id) or sec.get("*"))
+
+    def cites(self, entry, extra=()):
+        urls = [s["url"] for s in entry["sources"] if s["source"] in ("percona", "upstream")]
+        urls += [u for u in extra if u not in urls]
+        return [self.cite(u, entry["check_id"]) for u in urls]
+
+    def loc(self, label, location, files):
+        return location if len(files) == 1 else f"{label} {location}"
+
+    def var(self, name):
+        """(label, Var) for a SHOW VARIABLES entry, last input wins, or None."""
+        key = mycnf.normalize(name)
+        hit = None
+        for label, vs in self.showvars:
+            if key in vs:
+                hit = (label, vs[key])
+        return hit
+
+    def cnf(self, name):
+        """(label, Option) for the last server-group setting of name across my.cnf inputs, or None."""
+        hit = None
+        for label, p in self.mycnf:
+            o = p.server_value(name)
+            if o:
+                hit = (label, o)
+        return hit
+
+
+def _finding(check_id, category, severity, title, evidence, impact, action, citations):
+    return {"check_id": check_id, "category": category, "severity": severity, "title": title,
+            "evidence": evidence, "impact": impact, "action": action, "citations": citations}
+
+
+def same_value(got, want):
+    g, w = mycnf.comparable(got), mycnf.comparable(want)
+    if w in ("on", "off") and g in ("1", "0"):
+        g = "on" if g == "1" else "off"
+    return g == w
+
+
+# ---------------------------------------------------------------- config.removed-variable
+
+def removed_variable(ctx):
+    """Options removed in 8.4 that are still in a server option group."""
+    by_name, by_prefix = {}, []
+    for e in ctx.entries("config.removed-variable"):
+        for n in e["detect"].get("option_names", []):
+            by_name[mycnf.normalize(n)] = e
+        for p in e["detect"].get("option_prefixes", []):
+            by_prefix.append((mycnf.normalize(p), e))
+    found = []
+    for label, parsed in ctx.mycnf:
+        for opt in parsed.server_options():
+            e = by_name.get(opt.key) or next((e for p, e in by_prefix if opt.key.startswith(p)), None)
+            if not e:
+                continue
+            title = e["title"] if e["detect"].get("option_names") else f"{opt.name} is removed in 8.4"
+            found.append(_finding(
+                "config.removed-variable", "config", e["severity"], title,
+                [{"input": "mycnf", "location": ctx.loc(label, f"line {opt.line}", ctx.mycnf),
+                  "excerpt": ctx.red.option_line(opt.name, opt.raw)}],
+                REMOVED_IMPACT, e["action"], ctx.cites(e, [CHECKLIST])))
+    return found
+
+
+# ---------------------------------------------------------------- auth.native-password-disabled
+
+def native_password(ctx):
+    found = []
+    for e in ctx.entries("auth.native-password-disabled"):
+        evidence = []
+        for var, value in e["detect"]["values"].items():
+            for label, p in ctx.mycnf:
+                for o in p.server_options():
+                    if o.key == mycnf.normalize(var) and same_value(o.value, value):
+                        evidence.append({"input": "mycnf", "location": ctx.loc(label, f"line {o.line}", ctx.mycnf),
+                                         "excerpt": ctx.red.option_line(o.name, o.raw)})
+            for label, vs in ctx.showvars:
+                v = vs.get(mycnf.normalize(var))
+                if v and same_value(v.value, value):
+                    evidence.append({"input": "show_variables", "location": ctx.loc(label, f"line {v.line}", ctx.showvars),
+                                     "excerpt": ctx.red.text(v.raw.replace("\t", " "))})
+        if evidence:
+            found.append(_finding(
+                "auth.native-password-disabled", "auth", e["severity"],
+                "Accounts likely use mysql_native_password, which 8.4 disables by default", evidence,
+                "This server creates new accounts with mysql_native_password by default, so application accounts "
+                "probably use it. In 8.4, mysql_native_password is disabled by default and new accounts default to "
+                "caching_sha2_password. Accounts that still use mysql_native_password cannot log in after the "
+                "upgrade unless the plugin is re-enabled.",
+                "Inventory accounts that use mysql_native_password, check that drivers and clients support "
+                "caching_sha2_password and TLS, and plan the account migration. For temporary compatibility only, "
+                "add mysql_native_password=ON to the [mysqld] section. The plugin is removed entirely in the 9.x series.",
+                ctx.cites(e)))
+        else:
+            ctx.notes.append({
+                "check_id": "auth.native-password-accounts", "needs": [],
+                "reason": "The default authentication plugin is not mysql_native_password, but MARMOT does not see "
+                          "account definitions, so accounts created with mysql_native_password are not checked. "
+                          + e["action"],
+                "citations": ctx.cites(e)})
+    return found
+
+
+# ---------------------------------------------------------------- config.new-defaults
+
+def _old_default(e, ctx):
+    """The 8.0 default of a new-defaults entry as a comparable string, or None when it cannot be compared."""
+    old = e["detect"]["old_default"]
+    if old == "innodb_buffer_pool_instances * 2":
+        hit = ctx.var("innodb_buffer_pool_instances")
+        return str(int(hit[1].value) * 2) if hit and hit[1].value.isdigit() else None
+    if old.startswith("not in"):
+        return None
+    return old
+
+
+def new_defaults(ctx):
+    entries = ctx.entries("config.new-defaults")
+    hits = []
+    for e in entries:
+        var = e["detect"]["variable"]
+        old = _old_default(e, ctx)
+        got = ctx.var(var)
+        if old is None or not got or not same_value(got[1].value, old):
+            continue
+        if ctx.cnf(var):
+            continue  # set in my.cnf: the new default does not apply (config.old-default-override covers it)
+        hits.append((e, got))
+    if not hits:
+        return []
+    changes = "; ".join(f"{e['detect']['variable']} from {e['detect']['old_default']} to {e['detect']['new_default']}" for e, _ in hits)
+    impact = (f"These variables are not set in my.cnf and run at their 8.0 default, so after the upgrade they take the "
+              f"new 8.4 default: {changes}. The new defaults target SSD or NVMe storage and modern CPUs, so throughput "
+              f"and latency can change after the upgrade.")
+    if not ctx.mycnf:
+        impact += " my.cnf was not provided, so MARMOT cannot tell whether it sets any of them. A variable set in my.cnf keeps its value."
+    names = [e["detect"]["variable"] for e, _ in hits]
+    title = (f"{', '.join(names)} change default in 8.4" if len(names) <= 3
+             else f"{len(names)} InnoDB variables run at their 8.0 default, which changes in 8.4")
+    return [_finding(
+        "config.new-defaults", "config", knowledge.max_severity([e["severity"] for e, _ in hits]), title,
+        [{"input": "show_variables", "location": ctx.loc(label, f"line {v.line}", ctx.showvars),
+          "excerpt": ctx.red.text(v.raw.replace("\t", " "))} for _, (label, v) in hits],
+        impact,
+        "Benchmark the workload on 8.4 with the new defaults, with a baseline from 8.0. Override a value in my.cnf "
+        "only when a benchmark shows it helps, and change one variable at a time.",
+        ctx.cites(hits[0][0]))]
+
+
+def old_default_override(ctx):
+    found = []
+    for e in ctx.entries("config.old-default-override"):
+        hits = []
+        for d in ctx.entries("config.new-defaults"):
+            var = d["detect"]["variable"]
+            old = _old_default(d, ctx)
+            got = ctx.cnf(var)
+            if old is not None and got and same_value(got[1].value, old):
+                hits.append((d, got))
+        if not hits:
+            continue
+        changes = "; ".join(f"{d['detect']['variable']}: 8.4 default {d['detect']['new_default']}" for d, _ in hits)
+        found.append(_finding(
+            "config.old-default-override", "config", e["severity"],
+            f"my.cnf pins {', '.join(d['detect']['variable'] for d, _ in hits)} to the old 8.0 default",
+            [{"input": "mycnf", "location": ctx.loc(label, f"line {o.line}", ctx.mycnf),
+              "excerpt": ctx.red.option_line(o.name, o.raw)} for _, (label, o) in hits],
+            ("This line keeps" if len(hits) == 1 else "These lines keep")
+            + f" the 8.0 default after the upgrade, so the server does not get the 8.4 default ({changes}).",
+            e["action"], ctx.cites(e)))
+    return found
+
+
+# ---------------------------------------------------------------- replication.legacy-syntax
+
+def _statement_pattern(text):
+    words = text.rstrip("(").split()
+    pat = r"\b" + r"\s+".join(re.escape(w) for w in words)
+    return re.compile(pat + (r"\s*\(" if text.endswith("(") else r"\b"), re.I)
+
+
+def legacy_replication(ctx):
+    found = []
+    programs = {"procedure", "function", "trigger", "event"}
+    for e in ctx.entries("replication.legacy-syntax"):
+        pats = [(old, new, _statement_pattern(old)) for old, new in e["detect"]["statements"].items()]
+        for label, stmts in ctx.ddl:
+            for st in stmts:
+                if st.kind not in programs:
+                    continue
+                evidence, used = [], []
+                for n, code in st.code_lines():
+                    for old, new, pat in pats:
+                        if pat.search(code):
+                            raw = dict(st.lines)[n].strip()
+                            evidence.append({"input": "schema_ddl", "location": ctx.loc(label, f"line {n}", ctx.ddl),
+                                             "excerpt": ctx.red.text(raw)})
+                            if (old, new) not in used:
+                                used.append((old, new))
+                if not evidence:
+                    continue
+                repl = "; ".join(f"{o.rstrip('(')} becomes {n.rstrip('(')}" for o, n in used)
+                stmts = any(not o.endswith("(") for o, _ in used)
+                funcs = any(o.endswith("(") for o, _ in used)
+                why = " and ".join(x for x in (
+                    "the MASTER/SLAVE statements cause syntax errors" if stmts else "",
+                    "WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS() no longer exists" if funcs else "") if x)
+                found.append(_finding(
+                    "replication.legacy-syntax", "replication", e["severity"],
+                    f"{st.kind.capitalize()} {st.name} uses replication syntax removed in 8.4",
+                    evidence,
+                    f"These are removed in 8.4: {why}, so {st.kind} {st.name} fails when it runs after the upgrade. "
+                    f"Replacements: {repl}.",
+                    e["action"], ctx.cites(e)))
+    return found
+
+
+# ---------------------------------------------------------------- PXC primary keys
+
+def _strict_mode(ctx):
+    """(mode, evidence or None, note). my.cnf decides what applies after the restart."""
+    if ctx.mycnf:
+        hit = ctx.cnf("pxc_strict_mode")
+        if hit:
+            label, o = hit
+            return (str(o.value or "").upper(),
+                    {"input": "mycnf", "location": ctx.loc(label, f"line {o.line}", ctx.mycnf), "excerpt": ctx.red.option_line(o.name, o.raw)},
+                    f"pxc_strict_mode is {str(o.value).upper()}.")
+        label, p = ctx.mycnf[0]
+        grp = p.first_server_group()
+        ev = {"input": "mycnf", "location": ctx.loc(label, f"line {grp[0]}", ctx.mycnf), "excerpt": grp[1].strip()} if grp else None
+        return "ENFORCING", ev, "my.cnf does not set pxc_strict_mode, so the default ENFORCING applies."
+    hit = ctx.var("pxc_strict_mode")
+    if hit:
+        label, v = hit
+        return (v.value.upper(),
+                {"input": "show_variables", "location": ctx.loc(label, f"line {v.line}", ctx.showvars), "excerpt": ctx.red.text(v.raw.replace("\t", " "))},
+                f"pxc_strict_mode is {v.value.upper()}.")
+    return "ENFORCING", None, "The input does not show pxc_strict_mode, so MARMOT assumes the default ENFORCING."
+
+
+def _tables_without_pk(ctx):
+    for label, stmts in ctx.ddl:
+        for st in stmts:
+            if st.kind == "table" and not st.has_primary_key and not st.table_like:
+                yield label, st
+
+
+def _blocked_range(ctx):
+    for e in ctx.entries("cluster.pk-ddl-blocked"):
+        return e
+    return None
+
+
+def primary_keys(ctx):
+    found = []
+    mode, mode_ev, mode_note = _strict_mode(ctx)
+    if mode not in ("ENFORCING", "MASTER"):
+        return found
+    strict = ctx.entries("cluster.strict-mode-primary-key")
+    blocked = _blocked_range(ctx)
+    for label, st in _tables_without_pk(ctx):
+        table_ev = {"input": "schema_ddl", "location": ctx.loc(label, st.location, ctx.ddl), "excerpt": ctx.red.text(st.first_line)}
+        ev = [table_ev] + ([mode_ev] if mode_ev else [])
+        for e in strict:
+            tail = (f" The target {ctx.target} is in the range where PXC also blocks CREATE and ALTER of such tables: see the cluster.pk-ddl-blocked finding for this table."
+                    if blocked else
+                    " PXC 8.4.11 also blocked CREATE and ALTER of such tables. PXC 8.4.13-13 reverts that, so the target "
+                    f"{ctx.target} is not affected.")
+            found.append(_finding(
+                "cluster.strict-mode-primary-key", "cluster", e["severity"],
+                f"{st.name} has no primary key, so strict mode denies DML on it", ev,
+                f"{mode_note} Under pxc_strict_mode ENFORCING or MASTER, PXC denies DML on tables without a primary key, "
+                f"in 8.0 and in 8.4, so the upgrade itself does not change this." + tail,
+                f"Add a primary key to {st.name}. Choose the key with the application team: MARMOT does not pick one. "
+                "Do not target a PXC release from 8.4.11 up to 8.4.13 while tables without a primary key remain.",
+                ctx.cites(e)))
+        if blocked:
+            req_ev = {"input": "request", "location": "target_version", "excerpt": ctx.target}
+            found.append(_finding(
+                "cluster.pk-ddl-blocked", "cluster", blocked["severity"],
+                f"{st.name} has no primary key, which PXC {ctx.target} refuses to create or alter under {mode}",
+                [table_ev, req_ev] + ([mode_ev] if mode_ev else []),
+                f"{mode_note} From PXC 8.4.11, pxc_strict_mode ENFORCING or MASTER also enables sql_require_primary_key "
+                "globally. Tables without a primary key can no longer be created or altered, and setting "
+                "sql_require_primary_key to OFF returns an error while the mode is ENFORCING or MASTER. Any later schema "
+                f"change to {st.name} fails. PXC 8.4.13-13 reverts this.",
+                blocked["action"] + f" Otherwise add a primary key to {st.name} before the upgrade.",
+                ctx.cites(blocked)))
+    return found
+
+
+CHECKS = [
+    ("config.removed-variable", removed_variable),
+    ("auth.native-password-disabled", native_password),
+    ("config.new-defaults", new_defaults),
+    ("config.old-default-override", old_default_override),
+    ("replication.legacy-syntax", legacy_replication),
+    ("cluster.strict-mode-primary-key", primary_keys),  # also emits cluster.pk-ddl-blocked
+]
