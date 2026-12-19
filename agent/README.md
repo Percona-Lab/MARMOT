@@ -6,7 +6,9 @@
 
 - `marmot/`: the engine, Python standard library only (Python 3.9 or later). All MARMOT logic lives here.
   - `engine.py`: reads a request, runs the checks, returns a report that matches [schema/report.schema.json](schema/report.schema.json).
-  - `mycnf.py`, `redact.py`, `knowledge.py`: option file parsing, redaction, and access to [knowledge/breaking-changes.json](../knowledge/breaking-changes.json).
+  - `checks.py`: the checks, one function each, with the inputs each one needs.
+  - `mycnf.py`, `showvars.py`, `ddl.py`: readers for my.cnf, SHOW VARIABLES (tab separated or boxed) and schema dumps.
+  - `redact.py`, `knowledge.py`: redaction, and access to [knowledge/breaking-changes.json](../knowledge/breaking-changes.json).
   - `render.py`: the Markdown report. `cases.py`: scores the engine against [test-cases/](../test-cases/).
 - `mcp_server.py`: the MCP server, built with [CAIRN](https://github.com/Percona-Lab/CAIRN)'s starter pattern on FastMCP (the official MCP Python SDK, pinned below 2). Tools: `marmot_check`, `marmot_list_checks`. Transports: stdio; Streamable HTTP on localhost (`--http`); HTTPS with a bearer token (`--https`), see [Serve over HTTPS](#serve-over-https).
 - `pyproject.toml`, `uv.lock`: the server's one dependency, `mcp`. The engine needs none.
@@ -20,7 +22,19 @@ See "Supported AI tools" in [AGENTS.md](../AGENTS.md) for the design rules.
 
 ## Status
 
-MVP (issue #4). One check runs: `config.removed-variable`, which finds options removed in 8.4 in `my.cnf` and cites the Percona docs for each. Every other check in the knowledge base is listed under "not checked" in the report, with the inputs it would need. Formats: [FORMATS.md](FORMATS.md), schemas in [schema/](schema/), worked example in [examples/pxc-3-node/](examples/pxc-3-node/).
+MVP (issue #4) plus the first follow-up checks. Seven checks run, each citing the Percona docs:
+
+| Check | Needs | Finds |
+|---|---|---|
+| `config.removed-variable` | my.cnf | Options removed in 8.4 in a server option group |
+| `auth.native-password-disabled` | my.cnf or SHOW VARIABLES | `default_authentication_plugin=mysql_native_password`, so accounts likely use the plugin 8.4 disables |
+| `config.new-defaults` | SHOW VARIABLES | Variables running at an 8.0 default that changes in 8.4 and not set in my.cnf (one grouped finding) |
+| `config.old-default-override` | my.cnf | Lines that pin a variable to its old 8.0 default |
+| `replication.legacy-syntax` | schema DDL | MASTER/SLAVE statements and `WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS()` in procedures, functions, triggers and events |
+| `cluster.strict-mode-primary-key` | schema DDL (PXC) | Tables without a primary key under strict mode ENFORCING or MASTER |
+| `cluster.pk-ddl-blocked` | schema DDL (PXC) | The same tables when the target is PXC 8.4.11 up to 8.4.13, which also blocks CREATE and ALTER |
+
+Every other check in the knowledge base is listed under "not checked" in the report, with the inputs it would need. Formats: [FORMATS.md](FORMATS.md), schemas in [schema/](schema/), worked example in [examples/pxc-3-node/](examples/pxc-3-node/).
 
 ## Run it
 
@@ -83,6 +97,11 @@ Hosting MARMOT for others (a server, a DNS name, a certificate) is not set up ye
 - Options with the `loose` prefix are not matched.
 - Only `[mysqld]`, `[server]`, `[mysqld-8.4]` and `[mysqldN]` groups are judged. Options in other groups, including `[mysqld-8.0]`, are not flagged.
 - Files pulled in with `!include` or `!includedir` are not read. The report lists them under "not checked"; pass each file as another `mycnf` input.
+- MARMOT does not see account definitions. When the default plugin is not `mysql_native_password`, accounts created with it are still not checked, and the report says so.
+- `replication.legacy-syntax` reads stored programs only. Scripts, runbooks, automation and top-level statements in a dump are not judged.
+- The DDL reader finds `CREATE TABLE` statements and stored programs; it is not a full SQL parser. Tables made with `CREATE TABLE ... LIKE` or `AS SELECT` are skipped, because their key is not visible.
+- For `pxc_strict_mode`, my.cnf wins over SHOW VARIABLES, because the upgrade restarts the server. Without either, MARMOT assumes the default ENFORCING and says so.
+- `config.new-defaults` skips `innodb_buffer_pool_populate`, which has no 8.0 value to compare, and computes the 8.0 `innodb_doublewrite_files` default only when SHOW VARIABLES includes `innodb_buffer_pool_instances`.
 
 ## Design constraints
 

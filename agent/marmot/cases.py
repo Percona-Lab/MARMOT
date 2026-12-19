@@ -22,7 +22,10 @@ def _has_evidence(finding, ev):
 def score_case(case_dir):
     exp = json.load(open(os.path.join(case_dir, "expected.json"), encoding="utf-8"))
     req = json.load(open(os.path.join(case_dir, exp["request"]), encoding="utf-8"))
-    report = engine.check(req, case_dir)
+    try:
+        report = engine.check(req, case_dir)
+    except engine.RequestError as exc:
+        return {"case": exp["case"], "fails": [f"request rejected: {exc}"], "pending": [], "findings": 0}
     impl = engine.IMPLEMENTED
     fails, pending = [], sorted({f["check_id"] for f in exp["findings"] if f["check_id"] not in impl})
     used = set()

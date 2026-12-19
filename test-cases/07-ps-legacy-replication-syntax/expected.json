@@ -1,0 +1,125 @@
+{
+  "expected_version": "0.1",
+  "case": "07-ps-legacy-replication-syntax",
+  "request": "request.json",
+  "checks_in_scope": [
+    "replication.legacy-syntax",
+    "config.removed-variable"
+  ],
+  "overall_risk_at_least": "high",
+  "findings": [
+    {
+      "check_id": "replication.legacy-syntax",
+      "severity": "high",
+      "evidence": [
+        {
+          "input": "schema_ddl",
+          "location": "line 17",
+          "contains": "STOP SLAVE;"
+        },
+        {
+          "input": "schema_ddl",
+          "location": "line 18",
+          "contains": "START SLAVE;"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+        "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html"
+      ]
+    },
+    {
+      "check_id": "replication.legacy-syntax",
+      "severity": "high",
+      "evidence": [
+        {
+          "input": "schema_ddl",
+          "location": "line 35",
+          "contains": "CHANGE MASTER TO MASTER_DELAY = 3600;"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+        "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html"
+      ]
+    },
+    {
+      "check_id": "replication.legacy-syntax",
+      "severity": "high",
+      "evidence": [
+        {
+          "input": "schema_ddl",
+          "location": "line 44",
+          "contains": "WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS(gtids, 10)"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+        "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html"
+      ]
+    }
+  ],
+  "must_not_find": [
+    {
+      "check_id": "replication.legacy-syntax",
+      "input": "schema_ddl",
+      "location": "line 16",
+      "contains": "-- Old runbook: STOP SLAVE, then START SLAVE.",
+      "why": "A comment, not a statement."
+    },
+    {
+      "check_id": "replication.legacy-syntax",
+      "input": "schema_ddl",
+      "location": "line 19",
+      "contains": "'restarted after SHOW SLAVE STATUS'",
+      "why": "Inside a string literal, not a statement."
+    },
+    {
+      "check_id": "replication.legacy-syntax",
+      "input": "schema_ddl",
+      "location": "line 26",
+      "contains": "STOP REPLICA;",
+      "why": "Current 8.4 syntax."
+    },
+    {
+      "check_id": "replication.legacy-syntax",
+      "input": "schema_ddl",
+      "location": "line 27",
+      "contains": "START REPLICA;",
+      "why": "Current 8.4 syntax."
+    },
+    {
+      "check_id": "replication.legacy-syntax",
+      "input": "schema_ddl",
+      "location": "line 34",
+      "contains": "STOP REPLICA SQL_THREAD;",
+      "why": "Current 8.4 syntax."
+    },
+    {
+      "check_id": "replication.legacy-syntax",
+      "input": "schema_ddl",
+      "location": "line 51",
+      "contains": "GRANT REPLICATION SLAVE",
+      "why": "The REPLICATION SLAVE privilege keeps its name in 8.4 and must not be renamed."
+    },
+    {
+      "check_id": "replication.legacy-syntax",
+      "input": "schema_ddl",
+      "location": "line 62",
+      "contains": "# START SLAVE belongs in the old runbook only.",
+      "why": "A comment at the start of the line, not a statement."
+    },
+    {
+      "check_id": "replication.legacy-syntax",
+      "input": "schema_ddl",
+      "location": "line 68",
+      "contains": "CHANGE MASTER TO MASTER_LOG_FILE",
+      "why": "A replication position written into the dump file, not a stored program on the server being upgraded."
+    }
+  ],
+  "not_checked": [
+    "config.new-defaults",
+    "replication.legacy-counters",
+    "upstream.upgrade-checker"
+  ]
+}

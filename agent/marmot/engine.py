@@ -14,19 +14,15 @@ import datetime
 import json
 import os
 
-from . import knowledge, mycnf, paths, schema
+from . import checks, ddl, knowledge, mycnf, paths, schema, showvars
+from .checks import BREAKING, CHECKLIST, COMPAT, DEFAULTS, PXC_8411, PXC_8413
 from .redact import Redactor
 
-IMPLEMENTED = {"config.removed-variable"}
+IMPLEMENTED = set(checks.NEEDS)
 CATEGORY = {"config", "auth", "replication", "cluster", "schema", "backup", "version", "tooling"}
 
-CHECKLIST = "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html"
 SHELL_UPGRADE = "https://dev.mysql.com/doc/mysql-shell/8.4/en/mysql-shell-utilities-upgrade.html"
-COMPAT = "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html"
-
-REMOVED_IMPACT = ("If a removed option is still in the configuration file, the first 8.4 start aborts with an "
-                  "unknown variable error after the data directory has already been upgraded. The 8.0 server can "
-                  "no longer start that data directory, so going back means restoring a backup.")
+AUTH_METHODS = "https://docs.percona.com/percona-server/8.4/authentication-methods.html"
 INPUT_LABEL = {"mycnf": "my.cnf", "schema_ddl": "schema DDL", "show_variables": "SHOW VARIABLES",
                "show_global_status": "SHOW GLOBAL STATUS", "pt_summary": "pt-summary",
                "pt_mysql_summary": "pt-mysql-summary", "upgrade_checker_json": "the MySQL Shell Upgrade Checker JSON report"}
@@ -55,40 +51,12 @@ def read_inputs(request, base_dir):
             except OSError as exc:
                 raise RequestError(f"cannot read input {inp['path']}: {exc.strerror}") from None
             label = os.path.basename(inp["path"])
-        if inp["kind"] == "schema_ddl" and "insert into" in text.lower():
-            raise RequestError(f"{label}: schema DDL must not contain INSERT statements. Dump with --no-data.")
+        if inp["kind"] == "schema_ddl":
+            rows = [st for st in ddl.parse(text) if st.kind == "other" and st.first_line.upper().startswith(("INSERT", "REPLACE"))]
+            if rows:
+                raise RequestError(f"{label} line {rows[0].start}: schema DDL must not contain row data (INSERT or REPLACE statements). Dump with --no-data.")
         got.setdefault(inp["kind"], []).append((label, text))
     return got
-
-
-def _removed_variable(doc, entries, files, red):
-    """config.removed-variable: options removed in 8.4 that are still in a server option group."""
-    by_name, by_prefix = {}, []
-    for e in entries:
-        for n in e["detect"].get("option_names", []):
-            by_name[mycnf.normalize(n)] = e
-        for p in e["detect"].get("option_prefixes", []):
-            by_prefix.append((mycnf.normalize(p), e))
-    checklist = knowledge.citation(knowledge.source_by_url(doc, CHECKLIST))
-    found = []
-    for label, parsed in files:
-        for opt in parsed.server_options():
-            e = by_name.get(opt.key) or next((e for p, e in by_prefix if opt.key.startswith(p)), None)
-            if not e:
-                continue
-            cites = [knowledge.citation(s) for s in e["sources"]]
-            if CHECKLIST not in {c["url"] for c in cites}:
-                cites.append(checklist)  # the impact statement comes from the checklist
-            action = e["action"]
-            location = f"line {opt.line}" if len(files) == 1 else f"{label} line {opt.line}"
-            title = e["title"] if e["detect"].get("option_names") else f"{opt.name} is removed in 8.4"
-            found.append({
-                "check_id": "config.removed-variable", "category": "config", "severity": e["severity"],
-                "title": title,
-                "evidence": [{"input": "mycnf", "location": location, "excerpt": red.option_line(opt.name, opt.raw)}],
-                "impact": REMOVED_IMPACT, "action": action, "citations": cites,
-            })
-    return found
 
 
 def _not_checked(doc, product, target, kinds, ran, extra):
@@ -101,7 +69,10 @@ def _not_checked(doc, product, target, kinds, ran, extra):
         needs = [k for k in e["detect"]["inputs"] if k != "request"]
         missing = [k for k in needs if k not in kinds]
         if cid in IMPLEMENTED:
-            reason = f"Needs {', '.join(INPUT_LABEL[k] for k in needs)}."
+            req = checks.NEEDS[cid]
+            joiner = " or " if isinstance(req, tuple) else " and "
+            needs = list(req)
+            reason = f"Needs {joiner.join(INPUT_LABEL[k] for k in req)}."
         elif not needs:
             reason = "No MARMOT input covers this. Review it by hand: " + e["action"]
         elif missing and len(missing) == len(needs):
@@ -117,22 +88,46 @@ def _not_checked(doc, product, target, kinds, ran, extra):
 
 def _steps(doc, request, findings):
     cite = lambda url: knowledge.citation(knowledge.source_by_url(doc, url))
+    ids = lambda *cids: [f["id"] for f in findings if f["check_id"] in cids]
     plan, order = [], 1
-    removed = [f["id"] for f in findings if f["check_id"] == "config.removed-variable"]
-    if removed:
-        plan.append({"order": order, "phase": "pre", "title": "Remove options that no longer exist in 8.4 from the configuration file",
-                     "detail": "Edit every server option group on every server before the first 8.4 start.",
-                     "citations": [cite(CHECKLIST), cite(COMPAT)], "related_findings": removed})
+
+    def add(step):
+        nonlocal order
+        step["order"] = order
+        plan.append(step)
         order += 1
-    plan.append({"order": order, "phase": "pre", "title": "Run the MySQL Shell upgrade checker with --config-path",
+
+    removed = ids("config.removed-variable")
+    if removed:
+        add({"phase": "pre", "title": "Remove options that no longer exist in 8.4 from the configuration file",
+             "detail": "Edit every server option group on every server before the first 8.4 start.",
+             "citations": [cite(CHECKLIST), cite(COMPAT)], "related_findings": removed})
+    if ids("auth.native-password-disabled"):
+        add({"phase": "pre", "title": "Inventory accounts that use mysql_native_password",
+             "detail": "Identify the accounts and applications that use mysql_native_password, check that their drivers support caching_sha2_password and TLS, and plan the migration before the upgrade.",
+             "citations": [cite(BREAKING), cite(AUTH_METHODS)], "related_findings": ids("auth.native-password-disabled")})
+    if ids("replication.legacy-syntax"):
+        add({"phase": "pre", "title": "Replace removed replication statements in stored programs",
+             "detail": "Replace only the replication statements with their SOURCE/REPLICA equivalents. Leave identifiers, the REPLICATION SLAVE privilege and the slave_* system tables untouched. Review scripts, automation and runbooks by hand too: they are not MARMOT inputs.",
+             "citations": [cite(BREAKING), cite(COMPAT)], "related_findings": ids("replication.legacy-syntax")})
+    pk = ids("cluster.strict-mode-primary-key", "cluster.pk-ddl-blocked")
+    if pk:
+        add({"phase": "pre", "title": "Add primary keys to tables that have none",
+             "detail": "Choose each key with the application team. Add the keys while the cluster still runs 8.0, and do not target a PXC release from 8.4.11 up to 8.4.13 while tables without a primary key remain.",
+             "citations": [cite(PXC_8413), cite(PXC_8411)], "related_findings": pk})
+    add({"phase": "pre", "title": "Run the MySQL Shell upgrade checker with --config-path",
                  "detail": "Install percona-mysql-shell 8.4 first. Without --config-path the checker does not check the configuration file. Pass its JSON report to MARMOT as upgrade_checker_json.",
                  "commands": [{"type": "shell", "text": "mysqlsh -- util check-for-server-upgrade root@localhost:3306 --target-version=8.4 --config-path=/etc/my.cnf --output-format=JSON"}],
                  "citations": [cite(CHECKLIST), cite(SHELL_UPGRADE)]})
-    order += 1
-    plan.append({"order": order, "phase": "upgrade", "title": "Validate the configuration with the 8.4 mysqld before the first start",
+    add({"phase": "upgrade", "title": "Validate the configuration with the 8.4 mysqld before the first start",
                  "detail": "The command checks the options without touching the data directory and exits non-zero on an unknown variable. RPM packages do not start the server, so run it after installing them. DEB packages start the server during install, so validate on a staging host first.",
                  "commands": [{"type": "shell", "text": "sudo mysqld --validate-config --user=mysql"}],
                  "citations": [cite(CHECKLIST)]})
+    tuning = ids("config.new-defaults", "config.old-default-override")
+    if tuning:
+        add({"phase": "post", "title": "Re-evaluate the configuration with the 8.4 defaults",
+             "detail": "Benchmark the workload on 8.4 against an 8.0 baseline. Remove overrides that only reassert 8.0 defaults unless a benchmark shows they help, and change one variable at a time.",
+             "citations": [cite(DEFAULTS)], "related_findings": tuning})
     backup_cites = [cite(COMPAT), cite(CHECKLIST)]
     backup = {
         "required_pxb_series": {"before_upgrade": "8.0", "after_upgrade": "8.4", "citations": backup_cites},
@@ -167,17 +162,29 @@ def check(request, base_dir=".", doc=None, now=None):
     kinds = set(inputs)
     red = Redactor()
 
-    findings, ran, extra_nc = [], set(), []
-    entries = [e for e in doc["entries"] if e["check_id"] == "config.removed-variable" and knowledge.applies(e, product, target)]
-    if "mycnf" in kinds and entries:
-        files = [(label, mycnf.parse(text)) for label, text in inputs["mycnf"]]
-        findings += _removed_variable(doc, entries, files, red)
-        ran.add("config.removed-variable")
-        includes = [(label, n, raw) for label, p in files for n, raw in p.includes]
-        if includes:
-            where = "; ".join(f"{label} line {n}: {red.text(raw)}" for label, n, raw in includes)
-            extra_nc.append({"check_id": "config.included-files", "needs": ["mycnf"],
-                             "reason": f"The configuration includes other files that were not provided ({where}). Pass each included file as another mycnf input."})
+    ctx = checks.Context(doc, product, target, request, red)
+    ctx.mycnf = [(label, mycnf.parse(text)) for label, text in inputs.get("mycnf", [])]
+    ctx.showvars = [(label, showvars.parse(text)) for label, text in inputs.get("show_variables", [])]
+    ctx.ddl = [(label, ddl.parse(text)) for label, text in inputs.get("schema_ddl", [])]
+
+    findings, ran = [], set()
+    for cid, run in checks.CHECKS:
+        req = checks.NEEDS[cid]
+        have = any(k in kinds for k in req) if isinstance(req, tuple) else all(k in kinds for k in req)
+        if not have or not ctx.entries(cid):
+            continue
+        findings += run(ctx)
+        ran.add(cid)
+        if cid == "cluster.strict-mode-primary-key" and ctx.entries("cluster.pk-ddl-blocked"):
+            ran.add("cluster.pk-ddl-blocked")
+    sev_order = ["blocker", "high", "medium", "low", "info"]
+    findings.sort(key=lambda f: sev_order.index(f["severity"]))
+    extra_nc = list(ctx.notes)
+    includes = [(label, n, raw) for label, p in ctx.mycnf for n, raw in p.includes]
+    if includes:
+        where = "; ".join(f"{label} line {n}: {red.text(raw)}" for label, n, raw in includes)
+        extra_nc.append({"check_id": "config.included-files", "needs": ["mycnf"],
+                         "reason": f"The configuration includes other files that were not provided ({where}). Pass each included file as another mycnf input."})
     for i, f in enumerate(findings, 1):
         f["id"] = f"F{i}"
         assert f["citations"], "no citation, no finding"
