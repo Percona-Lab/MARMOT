@@ -1,0 +1,1946 @@
+{
+  "knowledge_version": "0.1",
+  "verified_on": "2026-12-19",
+  "entries": [
+    {
+      "id": "removed-option-avoid-temporal-upgrade",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "avoid_temporal_upgrade is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "avoid_temporal_upgrade"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-binlog-transaction-dependency-tracking",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "binlog_transaction_dependency_tracking is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "binlog_transaction_dependency_tracking"
+        ]
+      },
+      "replacement": "None. WRITESET is now internal and the only mode.",
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-character-set-client-handshake",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "character-set-client-handshake is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "character-set-client-handshake"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-default-authentication-plugin",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "default_authentication_plugin is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "default_authentication_plugin"
+        ]
+      },
+      "replacement": "authentication_policy",
+      "action": "Remove the option from every server option group before the first 8.4 start, and use authentication_policy instead.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-expire-logs-days",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "expire_logs_days is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "expire_logs_days"
+        ]
+      },
+      "replacement": "binlog_expire_logs_seconds",
+      "action": "Remove the option from every server option group before the first 8.4 start, and use binlog_expire_logs_seconds instead.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-group-replication-ip-whitelist",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "group_replication_ip_whitelist is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "group_replication_ip_whitelist"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-group-replication-primary-member",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "group_replication_primary_member is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "group_replication_primary_member"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-group-replication-recovery-complete-at",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "group_replication_recovery_complete_at is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "group_replication_recovery_complete_at"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-have-openssl",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "have_openssl is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "have_openssl"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-have-ssl",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "have_ssl is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "have_ssl"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-admin-ssl",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "admin-ssl is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "admin-ssl"
+        ]
+      },
+      "replacement": "--tls-version and --admin-tls-version",
+      "action": "Remove the option from every server option group before the first 8.4 start, and use --tls-version and --admin-tls-version instead.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-authentication-fido-rp-id",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "authentication_fido_rp_id is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "authentication_fido_rp_id"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-language",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "language is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "language"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-old",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "old is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "old"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-new",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "new is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "new"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-transaction-write-set-extraction",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "transaction_write_set_extraction is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "transaction_write_set_extraction"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-master-info-repository",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "master_info_repository is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "master_info_repository"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-log-bin-use-v1-row-events",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "log_bin_use_v1_row_events is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "log_bin_use_v1_row_events"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-memcached",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "Built-in memcached variables are removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_prefixes": [
+          "innodb_api_",
+          "daemon_memcached"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the options and any dependency on the built-in memcached plugin before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "auth-native-password-disabled",
+      "check_id": "auth.native-password-disabled",
+      "use": "finding",
+      "severity": "high",
+      "title": "mysql_native_password is disabled by default in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf",
+          "show_variables"
+        ],
+        "values": {
+          "default_authentication_plugin": "mysql_native_password"
+        }
+      },
+      "replacement": "caching_sha2_password",
+      "action": "Inventory accounts and applications that use mysql_native_password, check that drivers support caching_sha2_password, and plan the migration. --mysql-native-password=ON is a temporary fallback only: the plugin is removed in the 9.x series.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/authentication-methods.html",
+          "title": "PS 8.4: Authentication methods",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "replication-legacy-statements",
+      "check_id": "replication.legacy-syntax",
+      "use": "finding",
+      "severity": "high",
+      "title": "MASTER/SLAVE statements and WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS() are removed in 8.4",
+      "detect": {
+        "inputs": [
+          "schema_ddl"
+        ],
+        "statements": {
+          "CHANGE MASTER TO": "CHANGE REPLICATION SOURCE TO",
+          "START SLAVE": "START REPLICA",
+          "STOP SLAVE": "STOP REPLICA",
+          "SHOW SLAVE STATUS": "SHOW REPLICA STATUS",
+          "SHOW MASTER STATUS": "SHOW BINARY LOG STATUS",
+          "RESET MASTER": "RESET BINARY LOGS AND GTIDS",
+          "WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS(": "WAIT_FOR_EXECUTED_GTID_SET("
+        }
+      },
+      "replacement": "SOURCE/REPLICA statements and WAIT_FOR_EXECUTED_GTID_SET()",
+      "action": "Replace the statements in stored routines, events and triggers. Scripts, runbooks and automation are not MARMOT inputs: review them by hand. Do not rename the REPLICATION SLAVE privilege or slave_* system tables.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "replication-legacy-status-counters",
+      "check_id": "replication.legacy-counters",
+      "use": "plan",
+      "severity": "info",
+      "title": "Com_*_master and Com_*_slave status counters are removed in 8.4",
+      "detect": {
+        "inputs": [],
+        "status_variables": {
+          "Com_change_master": "Com_change_replication_source",
+          "Com_show_master_status": "Com_show_binary_log_status",
+          "Com_show_slave_status": "Com_show_replica_status",
+          "Com_slave_start": "Com_replica_start",
+          "Com_slave_stop": "Com_replica_stop"
+        }
+      },
+      "replacement": "The Com_*_replica and Com_*_replication_source counters",
+      "action": "Update monitoring that reads the old counter names.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "tooling-percona-toolkit",
+      "check_id": "tooling.percona-toolkit",
+      "use": "plan",
+      "severity": "medium",
+      "title": "Percona Toolkit slave tools are renamed, and pt-slave-delay does not support 8.4",
+      "detect": {
+        "inputs": []
+      },
+      "replacement": "pt-replica-find, pt-replica-restart, built-in delayed replication",
+      "action": "Replace pt-slave-find and pt-slave-restart in scripts (old-name aliases remain for a transition period). Remove pt-slave-delay and use built-in delayed replication.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/percona-toolkit-8.4-updates.html",
+          "title": "PS 8.4: Percona Toolkit updates",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "schema-reserved-keywords",
+      "check_id": "schema.reserved-keywords",
+      "use": "finding",
+      "severity": "medium",
+      "title": "New reserved words can break unquoted identifiers",
+      "detect": {
+        "inputs": [
+          "schema_ddl"
+        ],
+        "identifiers": [
+          "MANUAL",
+          "PARALLEL",
+          "QUALIFY",
+          "TABLESAMPLE"
+        ]
+      },
+      "replacement": null,
+      "action": "Quote or rename the objects. mysqldump quotes names, so the risk is in application queries that use them unquoted. The four words listed are the examples Percona gives; the upstream manual has the full list.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/keywords.html",
+          "title": "MySQL 8.4: Keywords and reserved words",
+          "source": "upstream",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "schema-autoinc-float",
+      "check_id": "schema.autoinc-float",
+      "use": "finding",
+      "severity": "high",
+      "title": "AUTO_INCREMENT is not permitted on FLOAT or DOUBLE in 8.4",
+      "detect": {
+        "inputs": [
+          "schema_ddl"
+        ],
+        "column_types": [
+          "FLOAT",
+          "DOUBLE"
+        ],
+        "with": "AUTO_INCREMENT"
+      },
+      "replacement": "An integer column type",
+      "action": "Convert these columns to an integer type before the upgrade.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "schema-spatial-index-841",
+      "check_id": "schema.spatial-index",
+      "use": "finding",
+      "severity": "high",
+      "title": "Spatial indexes can be corrupted on 8.4.0 to 8.4.3",
+      "detect": {
+        "inputs": [
+          "schema_ddl"
+        ],
+        "index_types": [
+          "SPATIAL"
+        ]
+      },
+      "applies_to_target": {
+        "before": "8.4.4"
+      },
+      "replacement": null,
+      "action": "Target 8.4.4 or later, where this is fixed. If the target must be 8.4.0 to 8.4.3, drop spatial indexes before the upgrade and re-create them after, then run CHECK TABLE ... EXTENDED.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "config-keyring-file-plugin",
+      "check_id": "config.keyring-plugin",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "The keyring_file plugin is not in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_values_contain": {
+          "early-plugin-load": "keyring_file"
+        },
+        "option_names": [
+          "keyring_file_data"
+        ]
+      },
+      "replacement": "component_keyring_file",
+      "action": "Migrate the keys to component_keyring_file while the server still runs 8.0. With encrypted tables, the first 8.4 start aborts and cannot be fixed on the 8.4 side.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-components.html",
+          "title": "PS 8.4: Upgrade from plugins to components",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html",
+          "title": "PXC 8.4: Upgrade guide",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "config-keyring-vault-plugin",
+      "check_id": "config.keyring-plugin",
+      "use": "finding",
+      "severity": "high",
+      "title": "The keyring_vault plugin is replaced by component_keyring_vault",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_values_contain": {
+          "early-plugin-load": "keyring_vault"
+        },
+        "option_names": [
+          "keyring_vault_config"
+        ]
+      },
+      "replacement": "component_keyring_vault",
+      "action": "Convert the keyring_vault_config file to the component's JSON format and replace the plugin settings with the component manifest and configuration. Test in staging first.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-components.html",
+          "title": "PS 8.4: Upgrade from plugins to components",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html",
+          "title": "PXC 8.4: Upgrade guide",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "config-data-masking-plugin",
+      "check_id": "config.plugin-to-component",
+      "use": "finding",
+      "severity": "medium",
+      "title": "Move from the data_masking plugin to component_masking_functions in 8.0",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_values_contain": {
+          "plugin-load-add": "data_masking",
+          "plugin-load": "data_masking"
+        }
+      },
+      "replacement": "component_masking_functions",
+      "action": "Switch to the component while still on 8.0, before the upgrade.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-components.html",
+          "title": "PS 8.4: Upgrade from plugins to components",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "config-audit-log-plugins",
+      "check_id": "config.plugin-to-component",
+      "use": "plan",
+      "severity": "low",
+      "title": "audit_log and audit_log_filter plugins move to component_audit_log_filter",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_values_contain": {
+          "plugin-load-add": "audit_log",
+          "plugin-load": "audit_log"
+        }
+      },
+      "replacement": "component_audit_log_filter",
+      "action": "Plan the move after the upgrade: audit_log is deprecated in 8.4, and audit_log_filter transitions to the component after the upgrade.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-components.html",
+          "title": "PS 8.4: Upgrade from plugins to components",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "default-innodb-adaptive-hash-index",
+      "check_id": "config.new-defaults",
+      "use": "finding",
+      "severity": "medium",
+      "title": "innodb_adaptive_hash_index default changes from ON to OFF",
+      "detect": {
+        "inputs": [
+          "show_variables",
+          "mycnf"
+        ],
+        "variable": "innodb_adaptive_hash_index",
+        "old_default": "ON",
+        "new_default": "OFF",
+        "skip_if_set_in": "mycnf"
+      },
+      "replacement": null,
+      "action": "Report as one grouped finding for all running values that sit at the 8.0 default and are not set in my.cnf. Benchmark on 8.4 before overriding.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.html",
+          "title": "PS 8.4: Defaults and tuning guidance",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "default-innodb-change-buffering",
+      "check_id": "config.new-defaults",
+      "use": "finding",
+      "severity": "medium",
+      "title": "innodb_change_buffering default changes from all to none",
+      "detect": {
+        "inputs": [
+          "show_variables",
+          "mycnf"
+        ],
+        "variable": "innodb_change_buffering",
+        "old_default": "all",
+        "new_default": "none",
+        "skip_if_set_in": "mycnf"
+      },
+      "replacement": null,
+      "action": "Report as one grouped finding for all running values that sit at the 8.0 default and are not set in my.cnf. Benchmark on 8.4 before overriding.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.html",
+          "title": "PS 8.4: Defaults and tuning guidance",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "default-innodb-doublewrite-files",
+      "check_id": "config.new-defaults",
+      "use": "finding",
+      "severity": "medium",
+      "title": "innodb_doublewrite_files default changes from innodb_buffer_pool_instances * 2 to 2",
+      "detect": {
+        "inputs": [
+          "show_variables",
+          "mycnf"
+        ],
+        "variable": "innodb_doublewrite_files",
+        "old_default": "innodb_buffer_pool_instances * 2",
+        "new_default": "2",
+        "skip_if_set_in": "mycnf"
+      },
+      "replacement": null,
+      "action": "Report as one grouped finding for all running values that sit at the 8.0 default and are not set in my.cnf. Benchmark on 8.4 before overriding.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.html",
+          "title": "PS 8.4: Defaults and tuning guidance",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "default-innodb-doublewrite-pages",
+      "check_id": "config.new-defaults",
+      "use": "finding",
+      "severity": "medium",
+      "title": "innodb_doublewrite_pages default changes from 4 to 128",
+      "detect": {
+        "inputs": [
+          "show_variables",
+          "mycnf"
+        ],
+        "variable": "innodb_doublewrite_pages",
+        "old_default": "4",
+        "new_default": "128",
+        "skip_if_set_in": "mycnf"
+      },
+      "replacement": null,
+      "action": "Report as one grouped finding for all running values that sit at the 8.0 default and are not set in my.cnf. Benchmark on 8.4 before overriding.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.html",
+          "title": "PS 8.4: Defaults and tuning guidance",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "default-innodb-flush-method",
+      "check_id": "config.new-defaults",
+      "use": "finding",
+      "severity": "medium",
+      "title": "innodb_flush_method default changes from fsync to O_DIRECT if supported, otherwise fsync (Linux)",
+      "detect": {
+        "inputs": [
+          "show_variables",
+          "mycnf"
+        ],
+        "variable": "innodb_flush_method",
+        "old_default": "fsync",
+        "new_default": "O_DIRECT if supported, otherwise fsync (Linux)",
+        "skip_if_set_in": "mycnf"
+      },
+      "replacement": null,
+      "action": "Report as one grouped finding for all running values that sit at the 8.0 default and are not set in my.cnf. Benchmark on 8.4 before overriding.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.html",
+          "title": "PS 8.4: Defaults and tuning guidance",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "default-innodb-io-capacity",
+      "check_id": "config.new-defaults",
+      "use": "finding",
+      "severity": "medium",
+      "title": "innodb_io_capacity default changes from 200 to 10000",
+      "detect": {
+        "inputs": [
+          "show_variables",
+          "mycnf"
+        ],
+        "variable": "innodb_io_capacity",
+        "old_default": "200",
+        "new_default": "10000",
+        "skip_if_set_in": "mycnf"
+      },
+      "replacement": null,
+      "action": "Report as one grouped finding for all running values that sit at the 8.0 default and are not set in my.cnf. Benchmark on 8.4 before overriding.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.html",
+          "title": "PS 8.4: Defaults and tuning guidance",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "default-innodb-log-buffer-size",
+      "check_id": "config.new-defaults",
+      "use": "finding",
+      "severity": "medium",
+      "title": "innodb_log_buffer_size default changes from 16777216 to 67108864",
+      "detect": {
+        "inputs": [
+          "show_variables",
+          "mycnf"
+        ],
+        "variable": "innodb_log_buffer_size",
+        "old_default": "16777216",
+        "new_default": "67108864",
+        "skip_if_set_in": "mycnf"
+      },
+      "replacement": null,
+      "action": "Report as one grouped finding for all running values that sit at the 8.0 default and are not set in my.cnf. Benchmark on 8.4 before overriding.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.html",
+          "title": "PS 8.4: Defaults and tuning guidance",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "default-innodb-buffer-pool-populate",
+      "check_id": "config.new-defaults",
+      "use": "finding",
+      "severity": "medium",
+      "title": "innodb_buffer_pool_populate default changes from not in 8.0 to ON",
+      "detect": {
+        "inputs": [
+          "show_variables",
+          "mycnf"
+        ],
+        "variable": "innodb_buffer_pool_populate",
+        "old_default": "not in 8.0",
+        "new_default": "ON",
+        "skip_if_set_in": "mycnf"
+      },
+      "replacement": null,
+      "action": "Report as one grouped finding for all running values that sit at the 8.0 default and are not set in my.cnf. Benchmark on 8.4 before overriding.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.html",
+          "title": "PS 8.4: Defaults and tuning guidance",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "default-innodb-numa-interleave",
+      "check_id": "config.new-defaults",
+      "use": "finding",
+      "severity": "medium",
+      "title": "innodb_numa_interleave default changes from OFF to ON",
+      "detect": {
+        "inputs": [
+          "show_variables",
+          "mycnf"
+        ],
+        "variable": "innodb_numa_interleave",
+        "old_default": "OFF",
+        "new_default": "ON",
+        "skip_if_set_in": "mycnf"
+      },
+      "replacement": null,
+      "action": "Report as one grouped finding for all running values that sit at the 8.0 default and are not set in my.cnf. Benchmark on 8.4 before overriding.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.html",
+          "title": "PS 8.4: Defaults and tuning guidance",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "default-temptable-max-ram",
+      "check_id": "config.new-defaults",
+      "use": "finding",
+      "severity": "medium",
+      "title": "temptable_max_ram default changes from 1073741824 to 3% of total memory, 1 to 4 GiB",
+      "detect": {
+        "inputs": [
+          "show_variables",
+          "mycnf"
+        ],
+        "variable": "temptable_max_ram",
+        "old_default": "1073741824",
+        "new_default": "3% of total memory, 1 to 4 GiB",
+        "skip_if_set_in": "mycnf"
+      },
+      "replacement": null,
+      "action": "Report as one grouped finding for all running values that sit at the 8.0 default and are not set in my.cnf. Benchmark on 8.4 before overriding.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.html",
+          "title": "PS 8.4: Defaults and tuning guidance",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "default-innodb-parallel-read-threads",
+      "check_id": "config.new-defaults",
+      "use": "finding",
+      "severity": "medium",
+      "title": "innodb_parallel_read_threads default changes from 4 to logical processors / 8, minimum 4",
+      "detect": {
+        "inputs": [
+          "show_variables",
+          "mycnf"
+        ],
+        "variable": "innodb_parallel_read_threads",
+        "old_default": "4",
+        "new_default": "logical processors / 8, minimum 4",
+        "skip_if_set_in": "mycnf"
+      },
+      "replacement": null,
+      "action": "Report as one grouped finding for all running values that sit at the 8.0 default and are not set in my.cnf. Benchmark on 8.4 before overriding.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.html",
+          "title": "PS 8.4: Defaults and tuning guidance",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "default-old-override",
+      "check_id": "config.old-default-override",
+      "use": "finding",
+      "severity": "info",
+      "title": "my.cnf pins a variable to its old 8.0 default",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "variables_from": "config.new-defaults",
+        "match": "value equals old_default"
+      },
+      "replacement": null,
+      "action": "Remove overrides that only reassert old 8.0 defaults unless they are proven necessary.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.html",
+          "title": "PS 8.4: Defaults and tuning guidance",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "default-numa-populate",
+      "check_id": "config.numa-populate",
+      "use": "finding",
+      "severity": "low",
+      "title": "innodb_numa_interleave=OFF no longer skips buffer pool pre-faulting from 8.4.11",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "values": {
+          "innodb_numa_interleave": "OFF"
+        }
+      },
+      "applies_to_target": {
+        "from": "8.4.11"
+      },
+      "replacement": "innodb_buffer_pool_populate=OFF",
+      "action": "Also set innodb_buffer_pool_populate=OFF to keep the startup behavior of 8.4.10 and earlier.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.html",
+          "title": "PS 8.4: Defaults and tuning guidance",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "pxc-strict-mode-no-pk",
+      "check_id": "cluster.strict-mode-primary-key",
+      "products": [
+        "pxc"
+      ],
+      "use": "finding",
+      "severity": "low",
+      "title": "Table without a primary key: strict mode denies DML on it",
+      "detect": {
+        "inputs": [
+          "schema_ddl",
+          "mycnf",
+          "show_variables"
+        ],
+        "tables_without": "PRIMARY KEY",
+        "when": "pxc_strict_mode is ENFORCING or MASTER, or not set (ENFORCING is the default on a cluster node)"
+      },
+      "replacement": null,
+      "action": "Add a primary key. This is not new in 8.4: under ENFORCING or MASTER, DML on such tables is denied in 8.0 and 8.4. It matters for the upgrade because of the next rule.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.13-13.html",
+          "title": "PXC 8.4.13-13 release notes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html",
+          "title": "PXC 8.4.11-11 release notes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.0/wsrep-system-index.html",
+          "title": "PXC 8.0: wsrep system variables, pxc_strict_mode",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "pxc-strict-mode-pk-ddl-8411",
+      "check_id": "cluster.pk-ddl-blocked",
+      "products": [
+        "pxc"
+      ],
+      "use": "finding",
+      "severity": "high",
+      "title": "PXC 8.4.11 up to 8.4.13 also blocks CREATE and ALTER of tables without a primary key",
+      "detect": {
+        "inputs": [
+          "schema_ddl"
+        ],
+        "tables_without": "PRIMARY KEY"
+      },
+      "applies_to_target": {
+        "from": "8.4.11",
+        "before": "8.4.13"
+      },
+      "replacement": null,
+      "action": "Target PXC 8.4.13-13 or later, which reverts this. On 8.4.11 and later releases before 8.4.13, ENFORCING or MASTER turns on sql_require_primary_key globally and rejects setting it to OFF, so any ALTER of these tables fails.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html",
+          "title": "PXC 8.4.11-11 release notes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.13-13.html",
+          "title": "PXC 8.4.13-13 release notes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "pxc-minimum-source",
+      "check_id": "version.minimum-source",
+      "products": [
+        "pxc"
+      ],
+      "use": "finding",
+      "severity": "medium",
+      "title": "Upgrade to the latest PXC 8.0 release before upgrading to 8.4",
+      "detect": {
+        "inputs": [
+          "request",
+          "show_variables"
+        ],
+        "variable": "version"
+      },
+      "replacement": null,
+      "action": "Upgrade every node to the latest 8.0 release first.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html",
+          "title": "PXC 8.4: Upgrade guide",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "pxc-wsrep-protocol",
+      "check_id": "cluster.wsrep-protocol",
+      "products": [
+        "pxc"
+      ],
+      "use": "plan",
+      "severity": "info",
+      "title": "A node with a newer GCS protocol version cannot join a cluster on an older one",
+      "detect": {
+        "inputs": [
+          "show_global_status"
+        ],
+        "status_variables": {
+          "wsrep_protocol_version": null
+        }
+      },
+      "replacement": null,
+      "action": "Compare SHOW GLOBAL STATUS LIKE 'wsrep_protocol_version' on a cluster member and on the joining node.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html",
+          "title": "PXC 8.4: Upgrade guide",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "pxc-mixed-versions",
+      "check_id": "cluster.mixed-versions",
+      "products": [
+        "pxc"
+      ],
+      "use": "plan",
+      "severity": "info",
+      "title": "Keep writes on 8.0 nodes while the cluster mixes 8.0 and 8.4",
+      "detect": {
+        "inputs": []
+      },
+      "replacement": null,
+      "action": "Send application writes only to lower-version nodes during the rolling upgrade, and check that DDL behaves the same on 8.0 and 8.4. Example: 8.4 allows foreign keys that reference non-unique keys, 8.0 rejects them, and the 8.0 node is evicted.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html",
+          "title": "PXC 8.4: Upgrade guide",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "pxc-proxysql-syncusers",
+      "check_id": "tooling.proxysql",
+      "products": [
+        "pxc"
+      ],
+      "use": "plan",
+      "severity": "medium",
+      "title": "ProxySQL before 2.6.2: --syncusers fails for caching_sha2_password users",
+      "detect": {
+        "inputs": []
+      },
+      "replacement": "ProxySQL 2.6.2 or later",
+      "action": "Use ProxySQL 2.6.2 or later with caching_sha2_password, or load mysql_native_password for the affected users.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html",
+          "title": "PXC 8.4: Upgrade guide",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "backup-pxb-series",
+      "check_id": "backup.pxb-series",
+      "products": [
+        "ps",
+        "pxc",
+        "pxb"
+      ],
+      "use": "finding",
+      "severity": "high",
+      "title": "PXB 8.4 backs up 8.4 servers only, and PXB 8.0 is needed for the backup before the upgrade",
+      "detect": {
+        "inputs": [
+          "request"
+        ],
+        "field": "pxb_version"
+      },
+      "replacement": null,
+      "action": "Take the pre-upgrade backup with PXB 8.0 (percona-xtrabackup-80). After the upgrade, switch to PXB 8.4 (percona-xtrabackup-84) and take a new full backup.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-xtrabackup/8.4/release-notes/8.4.0-1.html",
+          "title": "PXB 8.4.0-1 release notes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "backup-pxb-3800",
+      "check_id": "backup.pxb-minimum",
+      "products": [
+        "pxb"
+      ],
+      "use": "plan",
+      "severity": "low",
+      "title": "Use PXB 8.4.0-8 or later for backups after the upgrade (PXB-3800)",
+      "detect": {
+        "inputs": [
+          "request"
+        ],
+        "field": "pxb_version"
+      },
+      "replacement": "PXB 8.4.0-8",
+      "action": "PXB 8.4.0-8 fixes an assertion failure in fil_tablespace_redo_extend() when the redo log has an MLOG_FILE_EXTEND record for the system tablespace. Use it or later for the post-upgrade backup.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-xtrabackup/8.4/release-notes/8.4.0-8.html",
+          "title": "PXB 8.4.0-8 release notes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "rollback-restore-only",
+      "check_id": "backup.rollback-restore",
+      "use": "plan",
+      "severity": "info",
+      "title": "After the first 8.4 start, going back to 8.0 means restoring the backup",
+      "detect": {
+        "inputs": []
+      },
+      "replacement": null,
+      "action": "The data dictionary is upgraded before the configuration is validated, and 8.0 cannot start the upgraded data directory. Validate the configuration with mysqld --validate-config before the first start, and rehearse the restore.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "tooling-upgrade-checker",
+      "check_id": "upstream.upgrade-checker",
+      "use": "plan",
+      "severity": "info",
+      "title": "Run the MySQL Shell upgrade checker with --config-path",
+      "detect": {
+        "inputs": [
+          "upgrade_checker_json"
+        ]
+      },
+      "replacement": null,
+      "action": "Install percona-mysql-shell 8.4 and run util check-for-server-upgrade with --config-path. Without it, the checker does not check the configuration file.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://dev.mysql.com/doc/mysql-shell/8.4/en/mysql-shell-utilities-upgrade.html",
+          "title": "MySQL Shell 8.4: Upgrade Checker utility",
+          "source": "upstream",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    }
+  ],
+  "watch": [
+    {
+      "id": "watch-pxc-strict-mode-docs",
+      "title": "PXC strict mode pages describe the 8.4.11 behavior",
+      "status": "verified",
+      "verified_on": "2026-12-19",
+      "note": "As of 2026-12-19 the PXC 8.4 and 8.0 strict mode pages and the pxc_strict_mode variable pages still say ENFORCING turns on sql_require_primary_key. The PXC 8.4.13-13 release notes (2026-12-15) say this is reverted. MARMOT follows the release notes. No PXC 8.0 release notes mention the change, so whether any 8.0 release behaved this way is unverified.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.13-13.html",
+          "title": "PXC 8.4.13-13 release notes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html",
+          "title": "PXC 8.4.11-11 release notes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.0/wsrep-system-index.html",
+          "title": "PXC 8.0: wsrep system variables, pxc_strict_mode",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "id": "watch-pxc-5390",
+      "title": "PXC-5390: relax the primary key check without lowering pxc_strict_mode",
+      "status": "unverified",
+      "note": "Not in any release notes as of 2026-12-19. The 8.4.13-13 revert removes the need for most users.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.13-13.html",
+          "title": "PXC 8.4.13-13 release notes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "id": "watch-pxb-3800-80",
+      "title": "PXB-3800 in the PXB 8.0 series",
+      "status": "unverified",
+      "note": "Fixed in PXB 8.4.0-8. No PXB 8.0 release notes mention a fix as of 2026-12-19. Percona docs do not say which 8.0 server versions write the redo record, so MARMOT does not warn about the pre-upgrade backup on this basis.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-xtrabackup/8.4/release-notes/8.4.0-8.html",
+          "title": "PXB 8.4.0-8 release notes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "id": "watch-pxc-5435",
+      "title": "SET_USER_ID not converted to SET_ANY_DEFINER and ALLOW_NONEXISTENT_DEFINER on PXC 8.0 to 8.4",
+      "status": "unverified",
+      "note": "Reported on the Percona forum with a workaround (grant both privileges). Not in Percona docs or release notes as of 2026-12-19, so MARMOT has no check for it yet.",
+      "sources": [
+        {
+          "url": "https://forums.percona.com/t/pxc-operator-1-20-0-custom-user-reconcile-loops-forever-view-definer-error-4006-and-repeated-create-database-aborts-app-transactions/41363/5",
+          "title": "Percona forum: PXC operator 1.20.0 custom user reconcile loops",
+          "source": "forum",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "id": "watch-ps-minimum-source",
+      "title": "Minimum PS 8.0 source version",
+      "status": "unverified",
+      "note": "The PS upgrade paths page gives an example from 8.0.37 but no stated minimum. Downgrade within an LTS is supported from 8.0.34. MARMOT has no PS minimum-source check until the docs state one (issue #2).",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/mysql-upgrade-paths.html",
+          "title": "PS 8.4: MySQL upgrade paths",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html",
+          "title": "PXC 8.4: Upgrade guide",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ]
+    }
+  ]
+}
