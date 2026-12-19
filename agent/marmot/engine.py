@@ -15,7 +15,7 @@ import json
 import os
 
 from . import checks, ddl, knowledge, mycnf, paths, schema, showvars
-from .checks import BREAKING, CHECKLIST, COMPAT, DEFAULTS, PXC_8411, PXC_8413
+from .checks import BREAKING, CHECKLIST, COMPAT, COMPONENTS, DEFAULTS, PXC_8411, PXC_8413, PXC_UPGRADE
 from .redact import Redactor
 
 IMPLEMENTED = set(checks.NEEDS)
@@ -23,7 +23,7 @@ CATEGORY = {"config", "auth", "replication", "cluster", "schema", "backup", "ver
 
 SHELL_UPGRADE = "https://dev.mysql.com/doc/mysql-shell/8.4/en/mysql-shell-utilities-upgrade.html"
 AUTH_METHODS = "https://docs.percona.com/percona-server/8.4/authentication-methods.html"
-INPUT_LABEL = {"mycnf": "my.cnf", "schema_ddl": "schema DDL", "show_variables": "SHOW VARIABLES",
+INPUT_LABEL = {"request": "source_version in the request", "mycnf": "my.cnf", "schema_ddl": "schema DDL", "show_variables": "SHOW VARIABLES",
                "show_global_status": "SHOW GLOBAL STATUS", "pt_summary": "pt-summary",
                "pt_mysql_summary": "pt-mysql-summary", "upgrade_checker_json": "the MySQL Shell Upgrade Checker JSON report"}
 
@@ -71,7 +71,7 @@ def _not_checked(doc, product, target, kinds, ran, extra):
         if cid in IMPLEMENTED:
             req = checks.NEEDS[cid]
             joiner = " or " if isinstance(req, tuple) else " and "
-            needs = list(req)
+            needs = [k for k in req if k != "request"]
             reason = f"Needs {joiner.join(INPUT_LABEL[k] for k in req)}."
         elif not needs:
             reason = "No MARMOT input covers this. Review it by hand: " + e["action"]
@@ -86,7 +86,7 @@ def _not_checked(doc, product, target, kinds, ran, extra):
     return out + extra
 
 
-def _steps(doc, request, findings):
+def _steps(doc, request, findings, extra_plan=()):
     cite = lambda url: knowledge.citation(knowledge.source_by_url(doc, url))
     ids = lambda *cids: [f["id"] for f in findings if f["check_id"] in cids]
     plan, order = [], 1
@@ -97,11 +97,25 @@ def _steps(doc, request, findings):
         plan.append(step)
         order += 1
 
+    if ids("version.minimum-source"):
+        add({"phase": "pre", "title": "Upgrade every node to the latest PXC 8.0 release",
+             "detail": "The PXC upgrade guide asks for the latest 8.0 release before the upgrade to 8.4.",
+             "citations": [cite(PXC_UPGRADE)], "related_findings": ids("version.minimum-source")})
     removed = ids("config.removed-variable")
     if removed:
         add({"phase": "pre", "title": "Remove options that no longer exist in 8.4 from the configuration file",
              "detail": "Edit every server option group on every server before the first 8.4 start.",
              "citations": [cite(CHECKLIST), cite(COMPAT)], "related_findings": removed})
+    keyfile = [f["id"] for f in findings if f["check_id"] == "config.keyring-plugin" and "keyring_file" in f["title"]]
+    if keyfile:
+        add({"phase": "pre", "title": "Migrate the keys from the keyring_file plugin to component_keyring_file on 8.0",
+             "detail": "Use a keyring migration server while the server still runs 8.0, load the component through the manifest, and remove the plugin options. This cannot be fixed after the upgrade. Rehearse on staging and back up the keyring file and data directory first.",
+             "citations": [cite(COMPONENTS)], "related_findings": keyfile})
+    masking = ids("config.plugin-to-component")
+    if masking:
+        add({"phase": "pre", "title": "Move from the data_masking plugin to component_masking_functions on 8.0",
+             "detail": "Percona advises this transition in the 8.0 series, before the upgrade. Test it in staging.",
+             "citations": [cite(COMPONENTS)], "related_findings": masking})
     if ids("auth.native-password-disabled"):
         add({"phase": "pre", "title": "Inventory accounts that use mysql_native_password",
              "detail": "Identify the accounts and applications that use mysql_native_password, check that their drivers support caching_sha2_password and TLS, and plan the migration before the upgrade.",
@@ -123,6 +137,13 @@ def _steps(doc, request, findings):
                  "detail": "The command checks the options without touching the data directory and exits non-zero on an unknown variable. RPM packages do not start the server, so run it after installing them. DEB packages start the server during install, so validate on a staging host first.",
                  "commands": [{"type": "shell", "text": "sudo mysqld --validate-config --user=mysql"}],
                  "citations": [cite(CHECKLIST)]})
+    vault = [f["id"] for f in findings if f["check_id"] == "config.keyring-plugin" and "keyring_vault" in f["title"]]
+    if vault:
+        add({"phase": "post", "title": "Move from the keyring_vault plugin to component_keyring_vault",
+             "detail": "Convert the keyring_vault_config file to the component's JSON format, load the component, and verify that encrypted data stays readable. Test in staging first.",
+             "citations": [cite(COMPONENTS)], "related_findings": vault})
+    for step in extra_plan:
+        add(dict(step))
     tuning = ids("config.new-defaults", "config.old-default-override")
     if tuning:
         add({"phase": "post", "title": "Re-evaluate the configuration with the 8.4 defaults",
@@ -170,7 +191,8 @@ def check(request, base_dir=".", doc=None, now=None):
     findings, ran = [], set()
     for cid, run in checks.CHECKS:
         req = checks.NEEDS[cid]
-        have = any(k in kinds for k in req) if isinstance(req, tuple) else all(k in kinds for k in req)
+        avail = kinds | {"request"} if request.get("source_version") else kinds
+        have = any(k in avail for k in req) if isinstance(req, tuple) else all(k in avail for k in req)
         if not have or not ctx.entries(cid):
             continue
         findings += run(ctx)
@@ -190,7 +212,7 @@ def check(request, base_dir=".", doc=None, now=None):
         assert f["citations"], "no citation, no finding"
         assert f["category"] in CATEGORY
 
-    plan, backup, rollback = _steps(doc, request, findings)
+    plan, backup, rollback = _steps(doc, request, findings, ctx.plan)
     echo = {k: request[k] for k in ("product", "source_version", "target_version", "pxb_version", "topology") if k in request}
     echo.setdefault("target_version", target)
     echo["inputs_received"] = sorted(kinds)

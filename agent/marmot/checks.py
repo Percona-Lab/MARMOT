@@ -15,12 +15,16 @@ BREAKING = "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.htm
 DEFAULTS = "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.html"
 PXC_8411 = "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html"
 PXC_8413 = "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.13-13.html"
+COMPONENTS = "https://docs.percona.com/percona-server/8.4/upgrade-components.html"
+PXC_UPGRADE = "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html"
 
 SECTIONS = {
     BREAKING: {"auth.native-password-disabled": "Authentication and user management",
                "replication.legacy-syntax": "Replication terminology and commands"},
     DEFAULTS: {"config.new-defaults": "Notable InnoDB default changes",
                "config.old-default-override": "Configuration review checklist"},
+    COMPONENTS: {"config.keyring-plugin": "Upgrade from plugins to components",
+                 "config.plugin-to-component": "Upgrade from plugins to components"},
     PXC_8411: {"*": "Improvements: PXC-5106"},
     PXC_8413: {"*": "Improvements: PXC-5341"},
 }
@@ -38,6 +42,9 @@ NEEDS = {
     "replication.legacy-syntax": ["schema_ddl"],
     "cluster.strict-mode-primary-key": ["schema_ddl"],
     "cluster.pk-ddl-blocked": ["schema_ddl"],
+    "config.keyring-plugin": ["mycnf"],
+    "config.plugin-to-component": ["mycnf"],
+    "version.minimum-source": ("request", "show_variables"),
 }
 
 
@@ -52,6 +59,7 @@ class Context:
     showvars: list = field(default_factory=list)    # [(label, {key: Var})]
     ddl: list = field(default_factory=list)         # [(label, [Statement])]
     notes: list = field(default_factory=list)       # extra not_checked items
+    plan: list = field(default_factory=list)        # extra plan steps from use=plan entries
 
     def entries(self, check_id):
         return [e for e in self.doc["entries"] if e["check_id"] == check_id and knowledge.applies(e, self.product, self.target)]
@@ -63,6 +71,8 @@ class Context:
 
     def cites(self, entry, extra=()):
         urls = [s["url"] for s in entry["sources"] if s["source"] in ("percona", "upstream")]
+        if self.product == "ps":  # PXC-only pages do not belong in a Percona Server report
+            urls = [u for u in urls if "/percona-xtradb-cluster/" not in u] or urls
         urls += [u for u in extra if u not in urls]
         return [self.cite(u, entry["check_id"]) for u in urls]
 
@@ -353,6 +363,112 @@ def primary_keys(ctx):
     return found
 
 
+# ---------------------------------------------------------------- plugins and keyrings
+
+def _plugin_names(value):
+    """Plugin names in an early-plugin-load or plugin-load value: 'a=lib_a.so;lib_b.so' -> ['lib_a', 'lib_b']."""
+    out = []
+    for item in re.split(r"[;,]", str(value or "")):
+        lib = item.split("=", 1)[-1].strip().strip("\"'")
+        base = re.split(r"[\\/]", lib)[-1]
+        base = re.sub(r"\.(so|dll)$", "", base, flags=re.I)
+        if base:
+            out.append(base.lower())
+    return out
+
+
+def _plugin_evidence(ctx, detect):
+    """Evidence for an entry's option_values_contain / option_names, loose_ prefix included."""
+    wanted_vals = {mycnf.normalize(k): v.lower() for k, v in detect.get("option_values_contain", {}).items()}
+    wanted_names = {mycnf.normalize(n) for n in detect.get("option_names", [])}
+    ev = []
+    for label, p in ctx.mycnf:
+        for o in p.server_options():
+            key = o.key[len("loose_"):] if o.key.startswith("loose_") else o.key
+            hit = key in wanted_names or (
+                key in wanted_vals and any(n.startswith(wanted_vals[key]) for n in _plugin_names(o.value)))
+            if hit:
+                ev.append({"input": "mycnf", "location": ctx.loc(label, f"line {o.line}", ctx.mycnf),
+                           "excerpt": ctx.red.option_line(o.name, o.raw)})
+    return ev
+
+
+def _encrypted_tables(ctx):
+    for label, stmts in ctx.ddl:
+        for st in stmts:
+            if st.kind == "table" and re.search(r"\bENCRYPTION\s*=?\s*'Y'", " ".join(t for _, t in st.lines), re.I):
+                yield {"input": "schema_ddl", "location": ctx.loc(label, st.location, ctx.ddl),
+                       "excerpt": ctx.red.text(st.first_line)}
+
+
+KEYRING_TEXT = {
+    "config-keyring-file-plugin": (
+        "8.4 does not include the keyring_file plugin. If the server has encrypted tables, the first 8.4 start "
+        "fails because InnoDB cannot find the master key, and the package installation fails as well. This cannot "
+        "be fixed on the 8.4 side: component_keyring_file stores keys in a different format and cannot read the "
+        "plugin's keyring file.",
+        "Migrate the keys to component_keyring_file while the server still runs 8.0, using a keyring migration "
+        "server, then load the component through the manifest and remove early-plugin-load=keyring_file.so and "
+        "keyring_file_data from the configuration file. Back up the keyring file and the data directory first, and "
+        "rehearse on a staging host."),
+    "config-keyring-vault-plugin": (
+        "In 8.0 keyring_vault exists only as a plugin. 8.4 replaces it with component_keyring_vault, which reads a "
+        "JSON configuration file instead of the keyring_vault_config file. The Percona docs place this transition "
+        "after the upgrade to 8.4.",
+        None),
+    "config-data-masking-plugin": (
+        "8.4 replaces the data_masking plugin with component_masking_functions. Percona specifically advises moving "
+        "to the component in the 8.0 series, before the upgrade.",
+        None),
+}
+
+
+def keyrings_and_plugins(ctx, check_id):
+    found = []
+    for e in ctx.entries(check_id):
+        ev = _plugin_evidence(ctx, e["detect"])
+        if not ev:
+            continue
+        if e["use"] == "plan":
+            ctx.plan.append({"phase": "post", "title": e["title"],
+                             "detail": e["action"] + " Seen in my.cnf: " + "; ".join(f"{x['location']}: {x['excerpt']}" for x in ev) + ".",
+                             "citations": ctx.cites(e)})
+            continue
+        if e["id"] == "config-keyring-file-plugin":
+            ev += list(_encrypted_tables(ctx))
+        impact, action = KEYRING_TEXT.get(e["id"], (e["title"] + ".", None))
+        found.append(_finding(check_id, "config", e["severity"], e["title"], ev, impact, action or e["action"],
+                              ctx.cites(e)))
+    return found
+
+
+# ---------------------------------------------------------------- version.minimum-source
+
+def minimum_source(ctx):
+    found = []
+    for e in ctx.entries("version.minimum-source"):
+        if ctx.request.get("source_version"):
+            ver = ctx.request["source_version"]
+            ev = {"input": "request", "location": "source_version", "excerpt": ver}
+        else:
+            hit = ctx.var("version")
+            if not hit:
+                ctx.notes.append({"check_id": "version.minimum-source", "needs": ["show_variables"],
+                                  "reason": "The source version is unknown: set source_version in the request or include version in SHOW VARIABLES."})
+                continue
+            label, v = hit
+            ver = v.value
+            ev = {"input": "show_variables", "location": ctx.loc(label, f"line {v.line}", ctx.showvars),
+                  "excerpt": ctx.red.text(v.raw.replace("\t", " "))}
+        found.append(_finding(
+            "version.minimum-source", "version", e["severity"], e["title"], [ev],
+            f"The PXC upgrade guide says to upgrade to the latest 8.0 release before upgrading to 8.4. Working offline, "
+            f"MARMOT cannot tell whether {ver} is the latest 8.0 release.",
+            "Check the latest PXC 8.0 release, and upgrade every node to it first if this cluster is behind.",
+            ctx.cites(e)))
+    return found
+
+
 CHECKS = [
     ("config.removed-variable", removed_variable),
     ("auth.native-password-disabled", native_password),
@@ -360,4 +476,7 @@ CHECKS = [
     ("config.old-default-override", old_default_override),
     ("replication.legacy-syntax", legacy_replication),
     ("cluster.strict-mode-primary-key", primary_keys),  # also emits cluster.pk-ddl-blocked
+    ("config.keyring-plugin", lambda ctx: keyrings_and_plugins(ctx, "config.keyring-plugin")),
+    ("config.plugin-to-component", lambda ctx: keyrings_and_plugins(ctx, "config.plugin-to-component")),
+    ("version.minimum-source", minimum_source),
 ]

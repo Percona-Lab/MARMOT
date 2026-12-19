@@ -22,7 +22,7 @@ See "Supported AI tools" in [AGENTS.md](../AGENTS.md) for the design rules.
 
 ## Status
 
-MVP (issue #4) plus the first follow-up checks. Seven checks run, each citing the Percona docs:
+MVP (issue #4) plus follow-up checks. Ten checks run, each citing the Percona docs:
 
 | Check | Needs | Finds |
 |---|---|---|
@@ -33,6 +33,9 @@ MVP (issue #4) plus the first follow-up checks. Seven checks run, each citing th
 | `replication.legacy-syntax` | schema DDL | MASTER/SLAVE statements and `WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS()` in procedures, functions, triggers and events |
 | `cluster.strict-mode-primary-key` | schema DDL (PXC) | Tables without a primary key under strict mode ENFORCING or MASTER |
 | `cluster.pk-ddl-blocked` | schema DDL (PXC) | The same tables when the target is PXC 8.4.11 up to 8.4.13, which also blocks CREATE and ALTER |
+| `config.keyring-plugin` | my.cnf | The `keyring_file` plugin (blocker, with encrypted tables from the schema dump as extra evidence) or `keyring_vault` (high) |
+| `config.plugin-to-component` | my.cnf | The `data_masking` plugin (move on 8.0). `audit_log` and `audit_log_filter` become a post-upgrade plan step, not a finding |
+| `version.minimum-source` | request or SHOW VARIABLES (PXC) | The source version, with a reminder to reach the latest 8.0 release first |
 
 Every other check in the knowledge base is listed under "not checked" in the report, with the inputs it would need. Formats: [FORMATS.md](FORMATS.md), schemas in [schema/](schema/), worked example in [examples/pxc-3-node/](examples/pxc-3-node/).
 
@@ -46,6 +49,8 @@ python3 -m marmot check ../test-cases/01-ps-removed-variables/request.json --jso
 python3 -m marmot cases
 uv run python -m unittest discover -s tests -t .
 ```
+
+CI runs the same on every pull request: [.github/workflows/tests.yml](../.github/workflows/tests.yml) (test cases and unit tests on Python 3.9 and 3.13, the MCP server tests from `uv.lock`, the knowledge render check, and the no-dash rule).
 
 `cases` scores the engine against every test case. Only implemented checks are judged; the rest are reported as pending.
 
@@ -101,6 +106,8 @@ Hosting MARMOT for others (a server, a DNS name, a certificate) is not set up ye
 - `replication.legacy-syntax` reads stored programs only. Scripts, runbooks, automation and top-level statements in a dump are not judged.
 - The DDL reader finds `CREATE TABLE` statements and stored programs; it is not a full SQL parser. Tables made with `CREATE TABLE ... LIKE` or `AS SELECT` are skipped, because their key is not visible.
 - For `pxc_strict_mode`, my.cnf wins over SHOW VARIABLES, because the upgrade restarts the server. Without either, MARMOT assumes the default ENFORCING and says so.
+- `version.minimum-source` cannot know the latest PXC 8.0 release offline, so it always asks you to confirm it.
+- Keyring and plugin checks read my.cnf only. Components loaded through a manifest file, and plugins installed with `INSTALL PLUGIN`, are not visible.
 - `config.new-defaults` skips `innodb_buffer_pool_populate`, which has no 8.0 value to compare, and computes the 8.0 `innodb_doublewrite_files` default only when SHOW VARIABLES includes `innodb_buffer_pool_instances`.
 
 ## Design constraints

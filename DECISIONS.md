@@ -103,3 +103,12 @@ Supersedes the "No dependencies" point of the check engine entry above, for the 
 - Fix from PR #10: `schema_ddl` was rejected when any `insert into` appeared, which refused normal dumps with routines, triggers or events. Only top-level `INSERT` and `REPLACE` statements are rejected now.
 - New test case 07 covers replication syntax in mysqldump format. Every new rule was checked by mutation: breaking it on purpose fails a case or a unit test.
 
+## 2026-12-19: Keyring, plugin and version checks; CI
+
+- `config.keyring-plugin`, `config.plugin-to-component` and `version.minimum-source` now run, for ten checks in all. Impact text follows the Percona page "Upgrade from plugins to components" (read with percona-dk on 2026-12-19): without the keyring_file plugin, an 8.4 server with encrypted tables fails its first start, and this cannot be fixed on the 8.4 side.
+- Entries marked `use: plan` in the knowledge file (audit_log, audit_log_filter) become upgrade plan steps, not findings.
+- Plugin options are matched with the `loose-` prefix too. Unlike removed options, where `loose-` makes the server ignore an unknown name, a loose keyring option still shows the plugin is in use.
+- Citations to PXC-only pages are left out of Percona Server reports when another source remains.
+- `python3 -m marmot cases` now fails when an expected `contains` text is no longer at its stated line, as test-cases/README.md asks.
+- CI: GitHub Actions on every pull request, any base branch, so stacked PRs are tested. It uses only GitHub's own actions (`actions/checkout`, `actions/setup-python`) and installs uv from PyPI at the version that made `uv.lock`.
+

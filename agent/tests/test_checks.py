@@ -105,5 +105,61 @@ class Rules(unittest.TestCase):
         self.assertEqual([f["id"] for f in r["findings"]], ["F1", "F2"])
 
 
+class Plugins(unittest.TestCase):
+    def test_loose_prefix_and_plugin_list(self):
+        cnf = "[mysqld]\nplugin_load=\"keyring=keyring_file.so;udf=keyring_udf.so\"\nloose-keyring_file_data=/k\n"
+        r = run("ps", [("mycnf", cnf)])
+        f = [f for f in r["findings"] if f["check_id"] == "config.keyring-plugin"]
+        self.assertEqual(len(f), 1)
+        self.assertEqual(f[0]["severity"], "blocker")
+        self.assertEqual([e["location"] for e in f[0]["evidence"]], ["line 3"])
+
+    def test_early_plugin_load_list(self):
+        r = run("ps", [("mycnf", "[mysqld]\nearly-plugin-load=keyring_udf.so;keyring_file.so\n")])
+        self.assertIn("config.keyring-plugin", ids(r))
+
+    def test_keyring_udf_alone_is_not_keyring_file(self):
+        r = run("ps", [("mycnf", "[mysqld]\nearly-plugin-load=keyring_udf.so\n")])
+        self.assertNotIn("config.keyring-plugin", ids(r))
+
+    def test_keyring_vault_is_high_with_post_step(self):
+        r = run("pxc", [("mycnf", "[mysqld]\nearly-plugin-load=keyring_vault.so\nkeyring_vault_config=/etc/vault.conf\n")])
+        f = [f for f in r["findings"] if f["check_id"] == "config.keyring-plugin"]
+        self.assertEqual([x["severity"] for x in f], ["high"])
+        self.assertTrue(any(s["phase"] == "post" and "keyring_vault" in s["title"] for s in r["upgrade_plan"]))
+
+    def test_audit_log_filter_is_a_plan_step_only(self):
+        r = run("ps", [("mycnf", "[mysqld]\nplugin-load-add=audit_log_filter.so\n")])
+        self.assertNotIn("config.plugin-to-component", ids(r))
+        self.assertTrue(any("audit_log" in s["title"] and s["phase"] == "post" for s in r["upgrade_plan"]))
+
+    def test_client_group_is_ignored(self):
+        r = run("ps", [("mycnf", "[client]\nearly-plugin-load=keyring_file.so\n[mysqld]\n")])
+        self.assertNotIn("config.keyring-plugin", ids(r))
+
+    def test_ps_report_does_not_cite_pxc_pages(self):
+        r = run("ps", [("mycnf", "[mysqld]\nearly-plugin-load=keyring_file.so\n")])
+        urls = [c["url"] for f in r["findings"] for c in f["citations"]]
+        self.assertTrue(urls and not any("percona-xtradb-cluster" in u for u in urls))
+
+
+class Version(unittest.TestCase):
+    def test_request_version_wins(self):
+        req = {"marmot_request_version": "0.1", "product": "pxc", "source_version": "8.0.36-28",
+               "inputs": [{"kind": "show_variables", "content": "version\t8.0.32-24.2\n"}]}
+        f = [f for f in engine.check(req)["findings"] if f["check_id"] == "version.minimum-source"]
+        self.assertEqual(f[0]["evidence"][0]["input"], "request")
+        self.assertIn("8.0.36-28", f[0]["impact"])
+
+    def test_unknown_version_is_not_checked(self):
+        r = run("pxc", [("mycnf", "[mysqld]\n")])
+        self.assertNotIn("version.minimum-source", ids(r))
+        self.assertIn("version.minimum-source", [n["check_id"] for n in r["not_checked"]])
+
+    def test_ps_has_no_version_finding(self):
+        r = run("ps", [("show_variables", "version\t8.0.32-24\n")])
+        self.assertNotIn("version.minimum-source", ids(r))
+
+
 if __name__ == "__main__":
     unittest.main()
