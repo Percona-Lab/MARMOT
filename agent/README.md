@@ -4,15 +4,15 @@
 
 ## Layout
 
-- `marmot/`: the engine and the MCP server, Python standard library only (Python 3.9 or later). All MARMOT logic lives here.
+- `marmot/`: the engine, Python standard library only (Python 3.9 or later). All MARMOT logic lives here.
   - `engine.py`: reads a request, runs the checks, returns a report that matches [schema/report.schema.json](schema/report.schema.json).
   - `mycnf.py`, `redact.py`, `knowledge.py`: option file parsing, redaction, and access to [knowledge/breaking-changes.json](../knowledge/breaking-changes.json).
   - `render.py`: the Markdown report. `cases.py`: scores the engine against [test-cases/](../test-cases/).
-  - `mcp_server.py`: MCP over stdio (JSON-RPC 2.0). Tools: `marmot_check`, `marmot_list_checks`.
-- `run_mcp.py`: the launcher every AI tool points at.
-- `tests/`: unit tests.
+- `mcp_server.py`: the MCP server, built with [CAIRN](https://github.com/Percona-Lab/CAIRN)'s starter pattern on FastMCP (the official MCP Python SDK, pinned below 2). Tools: `marmot_check`, `marmot_list_checks`. Transports: stdio, and Streamable HTTP with `--http [--port N]` (binds to 127.0.0.1).
+- `pyproject.toml`, `uv.lock`: the server's one dependency, `mcp`. The engine needs none.
+- `tests/`: unit tests. The server tests run under `uv run` and are skipped without the SDK.
 
-Planned: `skills/marmot/SKILL.md` (shared skill), `adapters/` per AI tool, and Streamable HTTP for clients that need a remote server.
+Planned: `skills/marmot/SKILL.md` (shared skill), `adapters/` per AI tool, and a `.mcpb` bundle for one-click install in Claude Desktop (issue #2).
 
 See "Supported AI tools" in [AGENTS.md](../AGENTS.md) for the design rules.
 
@@ -30,19 +30,22 @@ From this folder:
 python3 -m marmot check ../test-cases/01-ps-removed-variables/request.json
 python3 -m marmot check ../test-cases/01-ps-removed-variables/request.json --json
 python3 -m marmot cases
-python3 -m unittest discover -s tests -t .
+uv run python -m unittest discover -s tests -t .
 ```
 
 `cases` scores the engine against every test case. Only implemented checks are judged; the rest are reported as pending.
 
 ## Connect an AI tool
 
-MARMOT runs as a local MCP server over stdio. Replace `/path/to/MARMOT` with your clone.
+MARMOT runs as a local MCP server. It needs [uv](https://docs.astral.sh/uv/), which installs the MCP SDK on first run. MARMOT needs no credentials: there is no `.env` file.
 
-- **Claude Code:** `claude mcp add marmot -- python3 /path/to/MARMOT/agent/run_mcp.py`
-- **OpenAI Codex CLI:** `codex mcp add marmot -- python3 /path/to/MARMOT/agent/run_mcp.py`
-- **GitHub Copilot in VS Code:** add to `.vscode/mcp.json`: `{"servers": {"marmot": {"type": "stdio", "command": "python3", "args": ["/path/to/MARMOT/agent/run_mcp.py"]}}}`
-- **xAI Grok:** needs MARMOT over HTTP, which is not built yet.
+Use absolute paths. AI tools start servers with a restricted `PATH`, so find uv's full path with `command -v uv` and replace `/path/to/MARMOT` with your clone.
+
+- **Claude Code:** `claude mcp add marmot -- /abs/path/to/uv run --directory /path/to/MARMOT/agent mcp_server.py`
+- **Claude Desktop:** in `claude_desktop_config.json`, add `"marmot": {"command": "/abs/path/to/uv", "args": ["run", "--directory", "/path/to/MARMOT/agent", "mcp_server.py"]}` under `mcpServers`.
+- **OpenAI Codex CLI:** `codex mcp add marmot -- /abs/path/to/uv run --directory /path/to/MARMOT/agent mcp_server.py`
+- **GitHub Copilot in VS Code:** in `.vscode/mcp.json`: `{"servers": {"marmot": {"type": "stdio", "command": "/abs/path/to/uv", "args": ["run", "--directory", "/path/to/MARMOT/agent", "mcp_server.py"]}}}`
+- **xAI Grok:** needs a reachable HTTPS endpoint. `mcp_server.py --http` serves Streamable HTTP on localhost; hosting it is not set up yet.
 
 Then ask the assistant to run `marmot_check` on your `my.cnf`, for example with the request in [examples/pxc-3-node/request.json](examples/pxc-3-node/request.json). Also connect percona-dk, so follow-up questions are answered from Percona docs.
 

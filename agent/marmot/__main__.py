@@ -2,7 +2,8 @@
 
   python3 -m marmot check request.json [--json]   print a report (Markdown by default)
   python3 -m marmot cases                         score the engine against test-cases/
-  python3 -m marmot mcp                           run the MCP server on stdio
+
+The MCP server is mcp_server.py in this folder (uv run --directory . mcp_server.py).
 """
 import json
 import os
@@ -28,10 +29,6 @@ def main(argv):
         return 0
     if cmd == "cases":
         return 0 if cases.run() else 1
-    if cmd == "mcp":
-        from . import mcp_server
-        mcp_server.serve()
-        return 0
     print(__doc__.strip(), file=sys.stderr)
     return 2
 

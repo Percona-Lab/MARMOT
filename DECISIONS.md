@@ -76,3 +76,13 @@ The first engine and MCP server are in agent/marmot/ (issue #4). Key choices:
 - **Checks are added one at a time.** A check that is not implemented is listed under `not_checked` with the inputs it would need. Only `config.removed-variable` runs today. `python3 -m marmot cases` judges implemented checks only.
 - **Redaction matches whole name segments.** Matching any name that contains `auth` would have hidden `default_authentication_plugin`, the evidence for two checks. agent/FORMATS.md is updated to match.
 
+## 2026-12-19: MCP server follows the CAIRN starter pattern
+
+Supersedes the "No dependencies" point of the check engine entry above, for the server layer only.
+
+- agent/mcp_server.py uses FastMCP from the official MCP Python SDK and runs with `uv run --directory agent mcp_server.py`, the pattern [CAIRN](https://github.com/Percona-Lab/CAIRN) scaffolds for Percona MCP servers. It replaces the hand-written stdio server.
+- Why: it is the house pattern, it gives Streamable HTTP (needed for Grok), and it leads to `.mcpb` packaging for Claude Desktop (issue #2).
+- `mcp` is pinned to `>=1.2,<2`. In mcp 2.x, FastMCP was renamed MCPServer and the old import fails on purpose; CAIRN's templates target 1.x. Moving to 2.x is a separate change.
+- The engine in agent/marmot/ stays standard library only, so it runs and is tested without the SDK.
+- CAIRN's credential rules (DOTENV_PATH, `.env` with mode 0600) do not apply: MARMOT has no credentials. If a check ever needs one, those rules apply.
+
