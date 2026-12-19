@@ -66,3 +66,13 @@ Each case in test-cases/ has an `expected.json` (schema in test-cases/expected.s
 - A case only judges the checks in its `checks_in_scope`, so cases keep passing as new checks are added to the engine.
 - A finding passes if it cites any one of the listed sources, so the engine can choose the most specific page.
 - Evidence carries the expected text at each line, so a case fails loudly if an input file changes under it.
+
+## 2026-12-19: Check engine MVP: standard library only, citations from knowledge/
+
+The first engine and MCP server are in agent/marmot/ (issue #4). Key choices:
+
+- **No dependencies.** The engine and the MCP server (JSON-RPC 2.0 over stdio) use the Python standard library only, including a small validator for MARMOT's own JSON schemas. Nothing to download or get approved, and every AI tool starts it the same way: `python3 agent/run_mcp.py`. The official MCP Python SDK can replace the hand-written transport later if HTTP or other MCP features need it.
+- **Citations come from knowledge/breaking-changes.json**, whose sources are verified with percona-dk and dated. The engine does not call percona-dk at run time. The AI tool connects percona-dk next to MARMOT for follow-up questions.
+- **Checks are added one at a time.** A check that is not implemented is listed under `not_checked` with the inputs it would need. Only `config.removed-variable` runs today. `python3 -m marmot cases` judges implemented checks only.
+- **Redaction matches whole name segments.** Matching any name that contains `auth` would have hidden `default_authentication_plugin`, the evidence for two checks. agent/FORMATS.md is updated to match.
+

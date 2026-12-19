@@ -2,14 +2,17 @@
 
 **Purpose:** The MARMOT agent itself: the MCP server, the setup adapters for each supported AI tool, the shared skill, and the percona-dk grounding layer that ties every claim to a cited Percona doc.
 
-## Planned layout
+## Layout
 
-- `server/`: the MCP server. All MARMOT logic lives here. Exposes MCP tools only, over stdio and Streamable HTTP.
-- `skills/marmot/SKILL.md`: the shared skill, loaded by Claude and Codex.
-- `adapters/claude/`: Claude plugin (MCP config plus skill).
-- `adapters/codex/`: `.codex/config.toml` snippet and skill install steps.
-- `adapters/copilot/`: `.vscode/mcp.json` and coding agent MCP config.
-- `adapters/grok/`: Grok CLI `grok mcp add` steps and an xAI API remote MCP example.
+- `marmot/`: the engine and the MCP server, Python standard library only (Python 3.9 or later). All MARMOT logic lives here.
+  - `engine.py`: reads a request, runs the checks, returns a report that matches [schema/report.schema.json](schema/report.schema.json).
+  - `mycnf.py`, `redact.py`, `knowledge.py`: option file parsing, redaction, and access to [knowledge/breaking-changes.json](../knowledge/breaking-changes.json).
+  - `render.py`: the Markdown report. `cases.py`: scores the engine against [test-cases/](../test-cases/).
+  - `mcp_server.py`: MCP over stdio (JSON-RPC 2.0). Tools: `marmot_check`, `marmot_list_checks`.
+- `run_mcp.py`: the launcher every AI tool points at.
+- `tests/`: unit tests.
+
+Planned: `skills/marmot/SKILL.md` (shared skill), `adapters/` per AI tool, and Streamable HTTP for clients that need a remote server.
 
 See "Supported AI tools" in [AGENTS.md](../AGENTS.md) for the design rules.
 
@@ -17,7 +20,37 @@ See "Supported AI tools" in [AGENTS.md](../AGENTS.md) for the design rules.
 
 ## Status
 
-No code yet. The input and output formats are defined in [FORMATS.md](FORMATS.md), with JSON schemas in [schema/](schema/) and a worked example in [examples/pxc-3-node/](examples/pxc-3-node/). The check engine is next (issue #4).
+MVP (issue #4). One check runs: `config.removed-variable`, which finds options removed in 8.4 in `my.cnf` and cites the Percona docs for each. Every other check in the knowledge base is listed under "not checked" in the report, with the inputs it would need. Formats: [FORMATS.md](FORMATS.md), schemas in [schema/](schema/), worked example in [examples/pxc-3-node/](examples/pxc-3-node/).
+
+## Run it
+
+From this folder:
+
+```shell
+python3 -m marmot check ../test-cases/01-ps-removed-variables/request.json
+python3 -m marmot check ../test-cases/01-ps-removed-variables/request.json --json
+python3 -m marmot cases
+python3 -m unittest discover -s tests -t .
+```
+
+`cases` scores the engine against every test case. Only implemented checks are judged; the rest are reported as pending.
+
+## Connect an AI tool
+
+MARMOT runs as a local MCP server over stdio. Replace `/path/to/MARMOT` with your clone.
+
+- **Claude Code:** `claude mcp add marmot -- python3 /path/to/MARMOT/agent/run_mcp.py`
+- **OpenAI Codex CLI:** `codex mcp add marmot -- python3 /path/to/MARMOT/agent/run_mcp.py`
+- **GitHub Copilot in VS Code:** add to `.vscode/mcp.json`: `{"servers": {"marmot": {"type": "stdio", "command": "python3", "args": ["/path/to/MARMOT/agent/run_mcp.py"]}}}`
+- **xAI Grok:** needs MARMOT over HTTP, which is not built yet.
+
+Then ask the assistant to run `marmot_check` on your `my.cnf`, for example with the request in [examples/pxc-3-node/request.json](examples/pxc-3-node/request.json). Also connect percona-dk, so follow-up questions are answered from Percona docs.
+
+## Known gaps
+
+- Options with the `loose` prefix are not matched.
+- Only `[mysqld]`, `[server]`, `[mysqld-8.4]` and `[mysqldN]` groups are judged. Options in other groups, including `[mysqld-8.0]`, are not flagged.
+- Files pulled in with `!include` or `!includedir` are not read. The report lists them under "not checked"; pass each file as another `mycnf` input.
 
 ## Design constraints
 
