@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MARMOT: MySQL Alerts for Risks, Migration Obstacles &amp; Traps</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,{{FAVICON}}">
+<meta name="theme-color" content="#1f1e1e">
+<script>
+/* Theme before first paint: dark by default, remembered per browser. */
+(function () {
+  var t = "dark";
+  try { t = localStorage.getItem("p-theme") || "dark"; } catch (e) {}
+  if (t !== "light") t = "dark";
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<style>
+@font-face{font-family:"Ardela Edge";font-weight:700;font-display:swap;src:url(data:font/woff2;base64,{{ARDELA}}) format("woff2")}
+@font-face{font-family:"Poppins";font-weight:300;font-display:swap;src:url(data:font/ttf;base64,{{POPPINS_LIGHT}}) format("truetype")}
+@font-face{font-family:"Poppins";font-weight:600;font-display:swap;src:url(data:font/ttf;base64,{{POPPINS_SEMIBOLD}}) format("truetype")}
+
+/* ---------- theme tokens: shared with PIKA, so the two pages look like one family ---------- */
+:root[data-theme="dark"]{color-scheme:dark;
+  --p-bg:#282727;--p-card:#2f2e2e;--p-hdr:#1f1e1e;--p-field:#262525;
+  --p-tx:#fff;--p-mu:#b9b8b8;--p-hair:#3a3939;--p-hair2:#4d4c4c;
+  --p-tint:#393152;--p-pur:#7b5bf5;--p-pur-h:#9479f7;--p-purt:#b9a6fa;--p-alt:#343333;--p-well:#262525;
+  --p-code:#1f1e1e}
+:root[data-theme="light"]{color-scheme:light;
+  --p-bg:#f5f5f5;--p-card:#fff;--p-hdr:#282727;--p-field:#fff;
+  --p-tx:#282727;--p-mu:#5e5d5d;--p-hair:#e9e9e9;--p-hair2:#d4d4d4;
+  --p-tint:#f0ecfe;--p-pur:#653df4;--p-pur-h:#5330d6;--p-purt:#653df4;--p-alt:#fafafa;--p-well:#fafafa;
+  --p-code:#282727}
+:root{--p-yellow:#f6fe54;--p-carbon:#282727;--p-ease:cubic-bezier(.22,1,.36,1);
+  --head:"Ardela Edge","Poppins",sans-serif;--body:"Poppins",system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--p-bg);color:var(--p-tx);font:300 16px/1.6 var(--body);
+  -webkit-font-smoothing:antialiased;transition:background-color .2s ease,color .2s ease}
+b,strong{font-weight:600}
+a{color:var(--p-purt)}
+:focus-visible{outline:2px solid var(--p-pur);outline-offset:2px}
+code{font-family:var(--mono);font-size:.88em;background:var(--p-alt);border:1px solid var(--p-hair);border-radius:4px;padding:0 5px}
+.head{font-family:var(--head);font-weight:700;text-transform:uppercase;letter-spacing:-.02em;line-height:.85;
+  font-variant-ligatures:none;font-feature-settings:"liga" 0,"clig" 0;margin:0}
+
+/* ---------- header band: always dark, 30-degree corner cut ---------- */
+.hdr{position:sticky;top:0;z-index:20;height:86px;color:#fff;overflow:hidden;
+  background:radial-gradient(520px 200px at 88% -10%,rgba(123,91,245,.38),transparent 70%),
+             radial-gradient(360px 160px at 8% 120%,rgba(123,91,245,.14),transparent 70%),var(--p-hdr);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),calc(100% - 38px) 100%,0 100%)}
+.hdr::after{content:"";position:absolute;right:120px;bottom:-64px;width:260px;height:200px;pointer-events:none;
+  background:url(data:image/svg+xml;base64,{{MARK}}) no-repeat center/contain;opacity:.05;filter:brightness(0) invert(1)}
+.hdr-in{position:relative;z-index:1;height:calc(100% - 10px);display:flex;align-items:center;justify-content:space-between;
+  gap:16px;max-width:1120px;margin:0 auto;padding:0 32px}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.brand .mark{width:40px;height:auto;flex:none;display:block;filter:brightness(0) invert(1)}
+.brand-text{display:flex;flex-direction:column;gap:7px;min-width:0}
+.brand .title{font-size:34px}
+.acro{font-size:12.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.62);line-height:1.3}
+.acro b{color:var(--p-yellow);font-weight:700;font-size:1.3em;line-height:1}
+.acro .w{white-space:nowrap}
+.acro i{font-style:normal;color:rgba(255,255,255,.28)}
+.hdr-tools{display:flex;align-items:center;gap:10px;flex:none}
+.pill{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border:1px solid rgba(255,255,255,.18);
+  border-radius:999px;font-size:12px;font-weight:600;color:rgba(255,255,255,.82);white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--p-yellow);box-shadow:0 0 0 3px rgba(246,254,84,.16)}
+.ib{width:38px;height:38px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+  padding:0;border:1px solid rgba(255,255,255,.22);background:transparent;color:#fff;transition:background-color .12s ease,border-color .12s ease}
+.ib:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.4)}
+.ib svg{width:18px;height:18px;display:block}
+#goat-btn[aria-pressed="false"]{opacity:.55}
+.hdr :focus-visible{outline:2px solid var(--p-yellow);outline-offset:2px}
+
+/* ---------- page ---------- */
+.wrap{max-width:1120px;margin:0 auto;padding:0 32px}
+main{padding:40px 0 24px}
+
+.hero{position:relative;overflow:hidden;background:var(--p-card);border:1px solid var(--p-hair);border-radius:8px;
+  padding:48px 48px 44px;margin-bottom:24px}
+.hero .wedge{position:absolute;right:0;bottom:0;height:100%;width:auto;pointer-events:none}
+.hero-in{position:relative;z-index:1;max-width:620px}
+.by{position:relative;font-size:13px;color:#cfcfcf;cursor:pointer;border-bottom:1px dotted currentColor;white-space:nowrap;outline:none}
+.by-tip{position:fixed;top:0;left:0;z-index:50;width:max-content;max-width:320px;white-space:normal;padding:8px 12px;border-radius:6px;background:#3a3939;border:1px solid #555;color:#fff;font-size:12.5px;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.35);opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .15s,transform .15s,visibility .15s}
+.by-tip a{color:#b9a6fa;text-decoration:underline}
+.by-tip.show{opacity:1;visibility:visible;transform:none}
+.hero .eyebrow{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--p-mu);margin:0 0 16px}
+.hero h2{font-size:clamp(44px,6vw,72px)}
+.hero h2 em{font-style:normal;color:var(--p-yellow)}
+:root[data-theme="light"] .hero h2 em{color:var(--p-pur)}
+.hero .lede{font-size:20px;line-height:1.5;margin:22px 0 30px}
+.ctas{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.opt{font-family:var(--p-body,Poppins,sans-serif);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--p-mu);border:1px solid var(--p-hair2,#555);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle}
+@media (max-width:1000px){.hero .wedge{display:none}}
+.meta{font-size:13px;color:var(--p-mu)}
+.btn{display:inline-flex;align-items:center;gap:10px;border-radius:999px;padding:14px 28px;font:600 16px var(--body);
+  text-decoration:none;border:0;cursor:pointer;transition:filter .12s ease,background-color .12s ease,transform .2s var(--p-ease)}
+.btn svg{width:18px;height:18px}
+.btn-cta{background:var(--p-yellow);color:var(--p-carbon)}
+.btn-cta:hover{filter:brightness(.94);transform:translateY(-1px)}
+.btn-ghost{background:transparent;color:var(--p-tx);border:1px solid var(--p-hair2);padding:7px 16px;font-size:13px}
+.btn-ghost:hover{border-color:var(--p-mu)}
+
+.panel{background:var(--p-card);border:1px solid var(--p-hair);border-radius:8px;padding:32px;margin-bottom:24px}
+.sec-h{display:flex;align-items:center;gap:14px;margin:0 0 6px}
+.tile{width:36px;height:36px;border-radius:8px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  background:linear-gradient(135deg,#7b5bf5,#4a2db3);color:#fff}
+.tile svg{width:18px;height:18px}
+.sec-h h2{font-size:30px}
+.sub{color:var(--p-mu);margin:0 0 24px 50px}
+
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;gap:14px}
+ol.steps>li{counter-increment:s;position:relative;background:var(--p-well);border:1px solid var(--p-hair);border-radius:8px;
+  padding:20px 22px 20px 72px}
+ol.steps>li::before{content:counter(s);position:absolute;left:20px;top:18px;width:34px;height:34px;border-radius:50%;
+  background:var(--p-pur);color:#fff;font:600 15px/34px var(--body);text-align:center}
+ol.steps h3{font:600 18px/1.3 var(--body);margin:4px 0 4px}
+ol.steps p{margin:0}
+.prompt{position:relative;margin-top:14px}
+.prompt pre{margin:0;background:var(--p-code);color:#fff;border:1px solid var(--p-hair);border-radius:8px;
+  padding:16px 104px 16px 18px;font:14px/1.55 var(--mono);white-space:pre-wrap;word-break:break-word}
+.prompt pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
+.prompt .btn-ghost{position:absolute;top:10px;right:10px;color:#fff;border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.04)}
+.prompt .btn-ghost:hover{border-color:rgba(255,255,255,.6)}
+.small{font-size:14px;color:var(--p-mu);margin-top:10px !important}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.grid.g2{grid-template-columns:repeat(2,1fr)}
+.two-h{margin:28px 0 4px}
+.two-h + .sub{margin-left:0;padding-left:0}
+@media (max-width:640px){.grid.g2{grid-template-columns:1fr}}
+.card{background:var(--p-well);border:1px solid var(--p-hair);border-radius:8px;padding:22px;
+  transition:transform .2s var(--p-ease),border-color .12s ease}
+.card:hover{transform:translateY(-2px);border-color:var(--p-hair2)}
+.card .tile{margin-bottom:14px}
+.card h3{font:600 18px/1.3 var(--body);margin:0 0 6px}
+.card p{margin:0;font-size:15px}
+.note{display:flex;gap:14px;align-items:flex-start;background:var(--p-tint);border-left:4px solid var(--p-pur);border-radius:8px;
+  padding:16px 20px;margin-top:18px}
+.note p{margin:0}
+
+.versions{display:grid;gap:12px}
+.ver{background:var(--p-well);border:1px solid var(--p-hair);border-radius:8px;padding:18px 22px}
+.ver h3{font:600 17px/1.3 var(--body);margin:0 0 6px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ver h3 .dt{font-size:13px;font-weight:300;color:var(--p-mu)}
+.ver ul{margin:0;padding-left:20px}
+.ver li{margin:3px 0}
+.ver details.full>summary{cursor:pointer;list-style:none;display:inline-block;margin-top:6px;font-size:13px;font-weight:600;color:var(--p-purt)}
+.ver details.full>summary::-webkit-details-marker{display:none}
+.ver details.full>summary::after{content:"Show more"}
+.ver details.full[open]>summary::after{content:"Show less"}
+.ver details.full[open]{display:flex;flex-direction:column-reverse}
+.ver:has(details.full[open]) ul.short{display:none}
+.tag-new{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;
+  background:var(--p-yellow);color:var(--p-carbon);align-self:center}
+details.more summary,details.help summary{cursor:pointer;list-style:none}
+details.more summary::-webkit-details-marker,details.help summary::-webkit-details-marker{display:none}
+details.more>summary{display:inline-flex;margin-top:14px;font-size:14px;font-weight:600;color:var(--p-purt)}
+details.more>summary::after{content:" +";margin-left:4px}
+details.more[open]>summary::after{content:" \2212"}
+details.more .versions{margin-top:12px}
+details.help>summary{display:flex;align-items:center;justify-content:space-between}
+details.help>summary::after{content:"";width:10px;height:10px;margin-right:6px;border-right:2px solid var(--p-mu);
+  border-bottom:2px solid var(--p-mu);transform:rotate(45deg);transition:transform .2s var(--p-ease)}
+details.help[open]>summary::after{transform:rotate(-135deg)}
+details.help .sec-h{margin:0}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:22px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--p-hair);vertical-align:top}
+th{font-weight:600;width:34%}
+tr:last-child th,tr:last-child td{border-bottom:0}
+
+footer{padding:8px 0 48px;font-size:13px;color:var(--p-mu)}
+
+@media (max-width:760px){
+  .wrap,.hdr-in{padding:0 18px}
+  .hero{padding:32px 24px}
+  .hero .wedge{display:none}
+  .panel{padding:24px 20px}
+  .sub{margin-left:0}
+  ol.steps>li{padding:64px 18px 18px}
+  ol.steps>li::before{left:18px}
+  .pill{display:none}
+}
+@media (max-width:560px){
+  .hdr{height:auto;min-height:86px}
+  .hdr-in{height:auto;padding-top:14px;padding-bottom:24px}
+  .acro .w{display:block}
+  .acro i{display:none}
+  .brand .title{font-size:28px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+
+/* features: one line each, details on click */
+.feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+@media (max-width:560px){.feats{grid-template-columns:1fr}}
+.feat{padding:0;cursor:pointer;transition:transform .25s var(--p-ease),border-color .25s,background .25s}
+.feat summary{list-style:none;display:flex;flex-direction:column;gap:14px;padding:22px;position:relative;height:100%;box-sizing:border-box}
+.feat summary::-webkit-details-marker{display:none}
+.feat summary:focus-visible{outline:2px solid var(--p-yellow);outline-offset:2px;border-radius:8px}
+.feat .tile{margin:0}
+.feat h3{margin:0 0 4px}
+.feat-t p{margin:0;font-size:15px;color:var(--p-mu)}
+.feat-plus{position:absolute;top:22px;right:20px;width:22px;height:22px;border-radius:50%;border:1px solid var(--p-hair2);transition:transform .3s var(--p-ease),background .2s}
+.feat-plus::before,.feat-plus::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:1.5px;background:var(--p-mu);transform:translate(-50%,-50%)}
+.feat-plus::after{transform:translate(-50%,-50%) rotate(90deg)}
+.feat:hover .feat-plus{background:var(--p-tint)}
+.feat[open]{background:var(--p-tint);border-color:var(--p-pur);cursor:default;transform:none}
+.feat[open] summary{padding-bottom:14px;cursor:pointer;height:auto}
+.feat[open] .feat-plus{transform:rotate(45deg);background:var(--p-card)}
+.feat ul{margin:0 22px 22px;padding:16px 0 0;border-top:1px solid var(--p-hair2);display:grid;gap:12px;list-style:none;animation:featIn .35s var(--p-ease)}
+.feat ul li{font-size:14px;line-height:1.5;padding-left:12px;border-left:2px solid var(--p-pur)}
+@keyframes featIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.feat ul{animation:none}.feat,.feat-plus{transition:none}}
+/* hero extras */
+.hero .lede{max-width:520px}
+.hero-how{margin-left:6px}
+.hero .meta{margin:14px 0 0}
+.proof{list-style:none;padding:0;margin:22px 0 0;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--p-mu)}
+.proof li{display:flex;align-items:center;gap:7px}
+.proof li::before{content:"";width:14px;height:14px;flex:none;background:var(--p-yellow);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E") center/contain no-repeat}
+:root[data-theme="light"] .proof li::before{background:var(--p-pur)}
+/* set up: three short steps side by side */
+ol.steps.steps3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:900px){ol.steps.steps3{grid-template-columns:1fr}}
+.steps3 #copy{margin-top:14px}
+.peek-btn{display:block;margin-top:10px;padding:0;border:0;background:none;font:inherit;font-size:13px;color:var(--p-purt);cursor:pointer}
+.peek-btn::after{content:"";display:inline-block;width:6px;height:6px;margin-left:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.peek-btn[aria-expanded="true"]::after{transform:translateY(1px) rotate(-135deg)}
+.peek-btn:hover{text-decoration:underline}
+.peek-box{margin-top:14px;animation:featIn .3s var(--p-ease)}
+.peek-box[hidden]{display:none}
+.peek-box pre{white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.6}
+.peek-box .small{margin:8px 0 0}
+.btn-sm{padding:9px 18px;font-size:14px}
+.after-steps{margin:16px 0 0;color:var(--p-mu)}
+/* MARMOT extras */
+.collect{margin-top:22px}
+.collect h3{font:600 18px/1.3 var(--body);margin:0 0 4px}
+.collect .prompt .btn-ghost{font-family:var(--body)}
+.proof-t td.v{white-space:nowrap;font-weight:600}
+.proof-t th{width:auto}
+.proof-t thead th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--p-mu);font-weight:600;border-bottom:1px solid var(--p-hair2)}
+.proof-t tbody th{font-weight:600}
+.ok{color:#5fd07a}.fix{color:var(--p-yellow)}
+:root[data-theme="light"] .ok{color:#1a8a32}:root[data-theme="light"] .fix{color:#8a5a00}
+.tbl-wrap{overflow-x:auto}
+ol.ask{margin:0;padding-left:22px;display:grid;gap:10px}
+ol.ask li{padding-left:4px}
+@media (max-width:560px){.hdr-tools .by{display:none}}
+.grid.why{grid-template-columns:repeat(3,minmax(0,1fr))}
+.why .card h3{margin-bottom:8px}
+.why .card p{font-size:15px}
+.why-n{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--p-purt);margin:0 0 10px !important}
+.why-more{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;margin-top:24px;align-items:start}
+.why-more h3{font:600 18px/1.3 var(--body);margin:0 0 6px}
+.why-more p{margin:0}
+.sample{background:var(--p-well);border:1px solid var(--p-hair);border-radius:8px;padding:18px 20px}
+.sample table{margin:0;font-size:14px}
+.sample th{width:34%;font-weight:600;padding:8px 10px 8px 0}
+.sample td{padding:8px 0}
+.risk{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 10px;border-radius:999px;background:#d6362a;color:#fff}
+@media (max-width:760px){.why-more,.grid.why{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-in">
+    <div class="brand">
+      <img class="mark" src="data:image/svg+xml;base64,{{MARK}}" alt="Percona">
+      <div class="brand-text">
+        <h1 class="head title">MARMOT</h1>
+        <span class="acro" aria-label="MySQL Alerts for Risks, Migration Obstacles and Traps"><span class="w"><b>M</b>ySQL <b>A</b>lerts for <b>R</b>isks</span> <i>/</i> <span class="w"><b>M</b>igration <b>O</b>bstacles &amp; <b>T</b>raps</span></span>
+      </div>
+    </div>
+    <div class="hdr-tools">
+      <span class="by" tabindex="0" role="button" aria-describedby="by-tip">by Dennis Kittrell<span class="by-tip" id="by-tip" role="tooltip">Dennis Kittrell's submission to the <a href="https://percona.atlassian.net/wiki/spaces/COO/pages/767950870/Build+with+AI+Competition+Nov+2026+to+Feb+2027" target="_blank" rel="noopener">Build with AI Competition</a>, Q4 edition</span></span>
+      <span class="pill">Preview {{VERSION}}</span>
+      <button class="ib" id="goat-btn" type="button" aria-label="Goat on or off" title="Goat on or off. The Percona G.O.A.T. is by Doug Scudder."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9C6 6 5.5 3.5 7 2M16 9c2-3 2.5-5.5 1-7"/><path d="M5 10.5l3-.5M19 10.5l-3-.5"/><path d="M8 9h8l-.6 6.2c-.2 2-1.7 3.8-3.4 3.8s-3.2-1.8-3.4-3.8L8 9Z"/><path d="M10.5 19.2c.4 1.6 1 2.8 1.5 2.8s1.1-1.2 1.5-2.8"/><circle cx="10.4" cy="12.2" r=".6" fill="currentColor"/><circle cx="13.6" cy="12.2" r=".6" fill="currentColor"/></svg></button>
+      <button class="ib" id="p-theme" type="button" aria-label="Switch theme"></button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <svg class="wedge" viewBox="0 0 569.2 985.5" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+      <polygon fill="#653df4" points="569.2 985.5 0 985.5 569.2 0 569.2 985.5"/>
+    </svg>
+    <div class="hero-in">
+      <p class="eyebrow">A safety check before a MySQL upgrade</p>
+      <h2 class="head">Find the traps <em>before 8.4 does</em></h2>
+      <p class="lede">MySQL 8.0 has reached end of life, so databases have to move to 8.4. That upgrade can break things. MARMOT looks at a database before you upgrade and tells you what will break and how to fix it.</p>
+      <div class="ctas">
+        <a class="btn btn-cta" id="get" href="data:application/gzip;base64,{{PKG}}" download="{{PKG_NAME}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download MARMOT</a>
+        <a class="btn btn-ghost hero-how" href="#setup">How to set it up</a>
+        <a class="btn btn-ghost hero-how" href="#proof">Real-upgrade results</a>
+      </div>
+      <p class="meta" title="{{SIZE}} download. Built {{DATE}} from commit {{COMMIT}}.">Preview {{VERSION}} · for Percona Server and Percona XtraDB Cluster · Mac or Linux</p>
+      <ul class="proof"><li>A Percona doc behind every finding</li><li>Runs on your machine, no network calls</li><li>Checked against a real upgrade</li></ul>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="sec-h">
+      <span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg></span>
+      <h2 class="head">In plain words</h2>
+    </div>
+    <p class="sub">No database background needed for this part.</p>
+    <div class="grid why">
+      <div class="card"><p class="why-n">The deadline</p><h3>8.0 is done</h3><p>MySQL 8.0 has reached end of life. Percona Server 8.0.46 was the last community release, and Percona recommends moving to 8.4. <a href="https://docs.percona.com/percona-server/8.0/release-notes/8.0.46-37.html" target="_blank" rel="noopener">Source</a></p></div>
+      <div class="card"><p class="why-n">The problem</p><h3>The upgrade has traps</h3><p>It isn't a simple version bump. A leftover setting can stop the database from starting halfway through, apps can get locked out, and speed can change. After some of them, the only way back is restoring a backup.</p></div>
+      <div class="card"><p class="why-n">The fix</p><h3>MARMOT finds them first</h3><p>Think of a pre-flight checklist. It reads a copy of the database's settings before anything changes, and lists each problem, how serious it is and how to fix it, with the Percona page that says so.</p></div>
+    </div>
+    <div class="why-more">
+      <div>
+        <h3>Who it's for</h3>
+        <p>The people who plan and run upgrades: DBAs, support engineers and consultants. If you only need to know whether an upgrade is risky, read the first lines of the report.</p>
+      </div>
+      <div class="sample" aria-label="Sample report summary">
+        <p class="why-n">What you get back: the top of a real report</p>
+        <table>
+          <tr><th>Upgrade</th><td>8.0.46-37 to 8.4</td></tr>
+          <tr><th>Overall risk</th><td><span class="risk">Blocker</span></td></tr>
+          <tr><th>Findings</th><td>4 blocker, 1 high, 2 medium, 1 info</td></tr>
+          <tr><th>First finding</th><td>expire_logs_days is removed in 8.4. Remove it before the first 8.4 start.</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="sec-h">
+      <span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/></svg></span>
+      <h2 class="head">What it does</h2>
+    </div>
+    <p class="sub">For DBAs. Click any card for the details.</p>
+    <div class="feats">
+      <details class="feat card" name="feat"><summary><span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span><span class="feat-t"><h3>Reads what you already have</h3><p>my.cnf, a schema dump and SHOW VARIABLES.</p></span><span class="feat-plus" aria-hidden="true"></span></summary>
+        <ul><li>No agent, no login to your server. You collect three files with standard commands and hand them over.</li><li>The schema dump is structure only: <code>--no-data</code>. A dump with row data is refused.</li><li>Give it more and it checks more. Give it less and it still runs.</li></ul></details>
+      <details class="feat card" name="feat"><summary><span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></svg></span><span class="feat-t"><h3>Blockers first</h3><p>The things that stop 8.4 from starting, at the top.</p></span><span class="feat-plus" aria-hidden="true"></span></summary>
+        <ul><li>Removed options like <code>expire_logs_days</code>: 8.4 upgrades the data dictionary, then aborts. 8.0 can't start that data directory again.</li><li>Stored programs with <code>SHOW SLAVE STATUS</code> and friends: the data dictionary upgrade stops on them.</li><li>The <code>keyring_file</code> plugin with encrypted tables: 8.4 can't read the keys. Fix it on 8.0.</li></ul></details>
+      <details class="feat card" name="feat"><summary><span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M19 19v2H6M8 7h7M8 11h5"/></svg></span><span class="feat-t"><h3>No citation, no finding</h3><p>Every finding links the Percona page it comes from.</p></span><span class="feat-plus" aria-hidden="true"></span></summary>
+        <ul><li>54 known 8.0 to 8.4 changes, each with its Percona source and the date it was checked.</li><li>Upstream MySQL docs fill in only where Percona's docs don't cover something.</li><li>If MARMOT can't cite it, it doesn't say it.</li></ul></details>
+      <details class="feat card" name="feat"><summary><span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h12M3 12h12M3 18h8M17 15l4 4M21 15l-4 4"/></svg></span><span class="feat-t"><h3>Says what it didn't check</h3><p>Missing input is listed, never guessed.</p></span><span class="feat-plus" aria-hidden="true"></span></summary>
+        <ul><li>Every report has a <b>Not checked</b> list, with the input that would cover each item.</li><li>A short findings list with a long Not checked list means "not enough input", not "safe to upgrade".</li><li>Things no file can show, like scripts and monitoring, are listed for you to review by hand.</li></ul></details>
+      <details class="feat card" name="feat"><summary><span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></span><span class="feat-t"><h3>A plan in the right order</h3><p>What to fix on 8.0, what to do after, how to go back.</p></span><span class="feat-plus" aria-hidden="true"></span></summary>
+        <ul><li>Steps marked before and after the upgrade, each tied to the findings it fixes.</li><li>Which Percona XtraBackup series to use before and after.</li><li>A rollback section that says it straight: after the data dictionary upgrade, a restore is the only way back.</li></ul></details>
+      <details class="feat card" name="feat"><summary><span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10.8 7.2 6.3 15.8M13.2 7.2l4.5 8.6M7.5 18h9"/></svg></span><span class="feat-t"><h3>Knows PXC</h3><p>Strict mode, primary keys and the 8.4.11 DDL change.</p></span><span class="feat-plus" aria-hidden="true"></span></summary>
+        <ul><li>Finds tables without a primary key and works out which <code>pxc_strict_mode</code> applies after the restart.</li><li>Warns when the target is PXC 8.4.11 or 8.4.12, which also block CREATE and ALTER on those tables. 8.4.13 reverts that.</li><li>Reminds you to bring every node to the latest 8.0 release first.</li></ul></details>
+      <details class="feat card" name="feat"><summary><span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0V7Z"/><path d="M12 17v5"/></svg></span><span class="feat-t"><h3>Works in your AI tool</h3><p>Claude, Codex and Copilot, or plain Python.</p></span><span class="feat-plus" aria-hidden="true"></span></summary>
+        <ul><li>A local MCP server for Claude Code, Claude Desktop, OpenAI Codex and GitHub Copilot.</li><li>Ask follow-up questions in plain words. Connect percona-dk too, so answers come from Percona docs.</li><li>No AI at all? <code>python3 -m marmot check request.json</code> prints the same report.</li></ul></details>
+      <details class="feat card" name="feat"><summary><span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span class="feat-t"><h3>Private by design</h3><p>Runs on your machine. Secrets are blanked out.</p></span><span class="feat-plus" aria-hidden="true"></span></summary>
+        <ul><li>The checks use the Python standard library only and make no network calls.</li><li>Values of options named like password, secret, auth, token or key are replaced with <code>&lt;redacted&gt;</code> in the report.</li><li>Your AI tool sees what you give it, like anything you paste. Use lab and staging servers, not customer data.</li></ul></details>
+    </div>
+  </section>
+
+  <section class="panel" id="proof">
+    <div class="sec-h">
+      <span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
+      <h2 class="head">Tested on a real upgrade</h2>
+    </div>
+    <p class="sub">Percona Server 8.0.46-37 to 8.4.13-13 on a throwaway VM, with synthetic problems planted first.</p>
+    <div class="tbl-wrap"><table class="proof-t">
+      <thead><tr><th>MARMOT said</th><th>What 8.4.13 did</th><th>Verdict</th></tr></thead>
+      <tbody>
+      <tr><th>Removed options stop the first start, after the data dictionary is upgraded</th><td>Upgraded the data dictionary and system tables, then <code>unknown variable 'expire_logs_days=7'</code></td><td class="v ok">Right</td></tr>
+      <tr><th>After that, 8.0 can't start the data directory</th><td><code>Cannot downgrade from 80413 to 80046</code>. Restoring the cold copy worked.</td><td class="v ok">Right</td></tr>
+      <tr><th>Accounts on mysql_native_password can't log in</th><td><code>Plugin 'mysql_native_password' is not loaded</code>. The suggested <code>ALTER USER</code> fixed it.</td><td class="v ok">Right</td></tr>
+      <tr><th>The data_masking plugin is gone</th><td>Failed to load, server still started. Moving to the component on 8.0 carried over.</td><td class="v ok">Right</td></tr>
+      <tr><th>9 InnoDB defaults change</th><td>All 9 changed as listed, for example adaptive hash index OFF and O_DIRECT</td><td class="v ok">Right</td></tr>
+      <tr><th>A procedure with SHOW SLAVE STATUS fails when it runs (high)</th><td>It stopped the data dictionary upgrade. So did an event with STOP SLAVE.</td><td class="v fix">Fixed: now a blocker</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small after-steps">MySQL Shell's upgrade checker ran on the same server. Both tools caught the removed options, the procedure and the account. Only MARMOT caught the data_masking plugin and the pinned <code>innodb_io_capacity</code>. The checker listed more changed defaults.</p>
+  </section>
+
+  <section class="panel" id="setup">
+    <div class="sec-h">
+      <span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></span>
+      <h2 class="head">Set up</h2>
+    </div>
+    <p class="sub">Once. About five minutes.</p>
+    <ol class="steps steps3">
+      <li><h3>Download</h3><p>Click <b>Download MARMOT</b> above.</p></li>
+      <li><h3>Paste into Claude</h3><p>In the Claude app, click <b>Code</b>, paste, press Return.</p>
+        <button class="btn btn-cta btn-sm" id="copy" type="button">Copy install prompt</button>
+        <button class="peek-btn" id="peek" type="button" aria-expanded="false" aria-controls="peek-box">See what it says</button></li>
+      <li><h3>Ask</h3><p>Start a new session and say <b>Check my upgrade to 8.4 with MARMOT</b>. No server handy? Say <b>Run MARMOT on its test case 07</b>.</p></li>
+    </ol>
+    <div class="peek-box" id="peek-box" hidden>
+      <div class="prompt"><pre><code id="prompt">Install MARMOT from the newest marmot*.tar.gz in my Downloads folder. Check its SHA-256 is {{SHA}} and stop if it doesn't match. Unpack it into my home folder, so it lands in ~/MARMOT, replacing an older copy if there is one. If uv isn't installed, ask me before installing it. Then add MARMOT to Claude Code as a user-scope MCP server named marmot that runs uv run --directory ~/MARMOT/agent mcp_server.py, using full paths for uv and the folder. Run python3 -m marmot cases in ~/MARMOT/agent and tell me whether all cases pass.</code></pre></div>
+    </div>
+    <div class="collect">
+      <h3>Collect the inputs</h3>
+      <p>On a lab or staging 8.0 server. Use your server's config file and your app databases, and add your usual login options to mysqldump and mysql.</p>
+      <div class="prompt"><pre><code id="collect">sudo cat /etc/mysql/mysql.conf.d/mysqld.cnf &gt; my.cnf
+mysqldump --no-data --routines --triggers --events --databases app_db &gt; schema.sql
+mysql -NBe "SHOW GLOBAL VARIABLES" &gt; show_variables.txt</code></pre><button class="btn btn-ghost" id="copy2" type="button">Copy</button></div>
+      <p class="small">Then give Claude the three files. If your my.cnf has <code>!include</code> or <code>!includedir</code> lines, give it those files too.</p>
+    </div>
+    <p class="small after-steps">Not on Claude? The download's <code>agent/README.md</code> has the one-line setup for Codex, Copilot and Claude Desktop.</p>
+  </section>
+
+  <section class="panel">
+    <div class="sec-h">
+      <span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/></svg></span>
+      <h2 class="head">Help me test it</h2>
+    </div>
+    <p class="sub">MARMOT is a preview. What it gets wrong is the most useful thing you can tell me.</p>
+    <ol class="ask">
+      <li><b>Run it on a server you know well.</b> Did it flag something that's fine? Did it miss something you know about?</li>
+      <li><b>Run MySQL Shell's upgrade checker too</b> and compare. MARMOT's report shows the command.</li>
+      <li><b>If you have a throwaway copy, upgrade it.</b> Did 8.4 do what the report said?</li>
+      <li><b>Tell Dennis Kittrell</b> what you ran, what MARMOT said, and what actually happened. Leave out hostnames and anything from customers.</li>
+    </ol>
+  </section>
+
+  <section class="panel">
+    <div class="sec-h">
+      <span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 14.4 7.2 17l.9-5.4L4.2 7.7l5.4-.8L12 2Z"/></svg></span>
+      <h2 class="head">What's new</h2>
+    </div>
+    <p class="sub">Come back here for new versions.</p>
+    <div class="versions">
+      <div class="ver">
+        <h3>Preview {{VERSION}} <span class="tag-new">Latest</span> <span class="dt">{{DATE}}</span></h3>
+        <ul class="short"><li>First preview for testers: ten checks, tested on a real upgrade</li></ul>
+        <details class="full"><summary></summary>
+        <ul>
+          <li>Ten checks: removed options, mysql_native_password, changed defaults, options that pin old defaults, removed replication statements, PXC primary keys and strict mode, the PXC 8.4.11 DDL change, keyrings, plugins that became components, and the PXC source version</li>
+          <li>Stored programs with removed MASTER/SLAVE statements are a blocker, after the real-upgrade test showed they stop the data dictionary upgrade</li>
+          <li>Local MCP server for Claude, Codex and Copilot, plus an HTTPS mode with a token for tools that need a remote server</li>
+          <li>Eight synthetic test cases that run on every change</li>
+        </ul></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <details class="help"><summary>
+      <span class="sec-h">
+        <span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg></span>
+        <h2 class="head">Help</h2>
+      </span></summary>
+    <table>
+      <tr><th>Claude doesn't know MARMOT</th><td>Start a new session: Claude picks up new MCP servers when a session starts. Still missing? Ask Claude to list its MCP servers and check that marmot is there with full paths.</td></tr>
+      <tr><th>The report is mostly "Not checked"</th><td>Give it more input. Each Not checked row names the file that would cover it.</td></tr>
+      <tr><th>Does it connect to my server?</th><td>No. It only reads the files you give it.</td></tr>
+      <tr><th>It says the schema dump has row data</th><td>Dump again with <code>--no-data</code>. MARMOT refuses table rows on purpose.</td></tr>
+      <tr><th>Which versions does it cover?</th><td>Percona Server and Percona XtraDB Cluster, from 8.0 to 8.4. Every check is listed in the download's <code>knowledge/breaking-changes.md</code>, with its sources.</td></tr>
+      <tr><th>Update MARMOT</th><td>Download it again and paste the same prompt. It replaces <code>~/MARMOT</code>.</td></tr>
+      <tr><th>Remove MARMOT</th><td>In Claude Code, say <b>remove the marmot MCP server and delete ~/MARMOT</b>.</td></tr>
+    </table>
+    </details>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  MARMOT's code is in Percona-Lab/MARMOT on GitHub, private while it's reviewed. Its knowledge comes from Percona documentation, checked with percona-dk. It never bundles MySQL Shell.
+  Poppins is under the SIL Open Font License. The Percona G.O.A.T. is by Doug Scudder. Questions: Dennis Kittrell.
+</div></footer>
+
+<script>
+(function(){
+  // The header clips what overflows it, so the tip lives on <body> and is placed under the name.
+  var by = document.querySelector(".by"), tip = document.getElementById("by-tip"), pinned = false;
+  if (by && tip) {
+    document.body.appendChild(tip);
+    var show = function(){ var r = by.getBoundingClientRect();
+      tip.style.top = (r.bottom + 10) + "px";
+      tip.style.left = Math.max(8, Math.min(r.right - tip.offsetWidth, innerWidth - tip.offsetWidth - 8)) + "px";
+      tip.classList.add("show"); };
+    var hide = function(){ if (!pinned) tip.classList.remove("show"); };
+    var t; var later = function(){ t = setTimeout(hide, 250); };
+    by.addEventListener("mouseenter", function(){ clearTimeout(t); show(); }); by.addEventListener("mouseleave", later);
+    tip.addEventListener("mouseenter", function(){ clearTimeout(t); }); tip.addEventListener("mouseleave", later);
+    tip.addEventListener("click", function(e){ e.stopPropagation(); });
+    by.addEventListener("focus", show); by.addEventListener("blur", function(){ pinned = false; hide(); });
+    by.addEventListener("click", function(e){ e.stopPropagation(); pinned = !pinned; pinned ? show() : tip.classList.remove("show"); });
+    document.addEventListener("click", function(){ pinned = false; tip.classList.remove("show"); });
+    document.addEventListener("keydown", function(e){ if (e.key === "Escape") { pinned = false; tip.classList.remove("show"); } });
+    addEventListener("scroll", function(){ if (tip.classList.contains("show")) show(); }, {passive: true});
+  }
+})();
+(function(){
+  /* Theme toggle: one button in the header, remembered per browser. */
+  var SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  var MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>';
+  var tb=document.getElementById('p-theme');
+  function paint(t){tb.innerHTML=t==='dark'?SUN:MOON;var l=t==='dark'?'Switch to light mode':'Switch to dark mode';tb.setAttribute('aria-label',l);tb.title=l}
+  tb.addEventListener('click',function(){
+    var t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';
+    document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('p-theme',t)}catch(e){}paint(t)});
+  paint(document.documentElement.getAttribute('data-theme'));
+
+  var pk=document.getElementById('peek'),pb=document.getElementById('peek-box');
+  pk.addEventListener('click',function(){var o=pb.hidden;pb.hidden=!o;pk.setAttribute('aria-expanded',String(o));pk.textContent=o?'Hide the prompt':'See what it says'});
+  var b=document.getElementById('copy'),p=document.getElementById('prompt');
+  b.addEventListener('click',function(){
+    navigator.clipboard.writeText(p.textContent).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy install prompt'},1500)});
+  });
+  var c2=document.getElementById('copy2'),cc=document.getElementById('collect');
+  c2.addEventListener('click',function(){
+    navigator.clipboard.writeText(cc.textContent).then(function(){c2.textContent='Copied';setTimeout(function(){c2.textContent='Copy'},1500)});
+  });
+})();
+</script>
+
+<!-- The Percona G.O.A.T. by Doug: shared file, inlined unchanged at build time. -->
+<script>{{GOAT_JS}}</script>
+<script>PerconaGoat.init({ surfaces: ".steps > li, .card", toggle: "#goat-btn", size: 80 });</script>
+</body>
+</html>

@@ -88,6 +88,7 @@ Each folder has one owner. CODEOWNERS currently routes everything to the default
 | `agent/` | MCP server, per-tool adapters, skill, percona-dk grounding | @thefactremains |
 | `test-cases/` | Synthetic configs and summary outputs to test against | Unassigned (default owner reviews) |
 | `demo/` | Judge setup instructions, demo video script | Unassigned (default owner reviews) |
+| `chaos/` | Source and build script for the MARMOT page on CHAOS Pages, for Perconian testers | @thefactremains |
 
 ## How to work
 

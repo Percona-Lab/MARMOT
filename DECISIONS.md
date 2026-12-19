@@ -121,3 +121,6 @@ A throwaway VM ran Percona Server 8.0.46-37 with synthetic planted problems, the
 - Fixed: the "included files not provided" note appeared even when those files were passed. See agent/README.md, Known gaps, for the matching rule.
 - Not changed yet: MARMOT infers native-password accounts from the server default, while the checker names each account. The checker also lists about 13 more changed defaults than the Percona defaults page that MARMOT follows.
 
+## 2026-12-19: A CHAOS page for Perconian testers
+
+MARMOT has a page on CHAOS Pages (chaos.percona.com/pages/marmot), shared with all signed-in Perconians, to recruit testers. It is also a Build with AI Competition entry. The page follows the PIKA page's layout and the Percona brand design system. The download is built into the page (`git archive` of HEAD, with its SHA-256), so testers don't need access to this private repo. `chaos/build.py` builds it. The brand fonts and the shared G.O.A.T. script are passed in as arguments and are not stored here, because this repo will be public.
