@@ -112,3 +112,12 @@ Supersedes the "No dependencies" point of the check engine entry above, for the 
 - `python3 -m marmot cases` now fails when an expected `contains` text is no longer at its stated line, as test-cases/README.md asks.
 - CI: GitHub Actions on every pull request, any base branch, so stacked PRs are tested. It uses only GitHub's own actions (`actions/checkout`, `actions/setup-python`) and installs uv from PyPI at the version that made `uv.lock`.
 
+## 2026-12-19: First test on a real server, and two fixes
+
+A throwaway VM ran Percona Server 8.0.46-37 with synthetic planted problems, then upgraded to 8.4.13-13. MySQL Shell 26.10's upgrade checker ran as a second opinion.
+
+- Confirmed: removed options abort the first 8.4 start after the data dictionary and system tables are upgraded, and 8.0 then refuses the data directory ("Cannot downgrade from 80413 to 80046"). Restoring a cold copy worked. Accounts using mysql_native_password fail with "Plugin 'mysql_native_password' is not loaded". The data_masking plugin fails to load without stopping the server. The changed defaults matched.
+- Fixed: a stored procedure or event with a removed MASTER/SLAVE statement makes the data dictionary upgrade abort ("Error in parsing Routine/Event ... during upgrade"). The failed upgrade was rolled back and 8.0 started again. These statements are now a blocker, citing the Percona pages plus the MySQL Shell upgrade checker's `syntax` check, which parses routines, triggers and events with the 8.4 grammar. The impact text says which part comes from MARMOT's own test, because no Percona page states it. WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS() stays high: 8.4 still parses the call (as an unknown function), so the upgrade completes and the call fails when it runs. The knowledge entry is split in two for this.
+- Fixed: the "included files not provided" note appeared even when those files were passed. See agent/README.md, Known gaps, for the matching rule.
+- Not changed yet: MARMOT infers native-password accounts from the server default, while the checker names each account. The checker also lists about 13 more changed defaults than the Percona defaults page that MARMOT follows.
+

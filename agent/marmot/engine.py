@@ -122,7 +122,7 @@ def _steps(doc, request, findings, extra_plan=()):
              "citations": [cite(BREAKING), cite(AUTH_METHODS)], "related_findings": ids("auth.native-password-disabled")})
     if ids("replication.legacy-syntax"):
         add({"phase": "pre", "title": "Replace removed replication statements in stored programs",
-             "detail": "Replace only the replication statements with their SOURCE/REPLICA equivalents. Leave identifiers, the REPLICATION SLAVE privilege and the slave_* system tables untouched. Review scripts, automation and runbooks by hand too: they are not MARMOT inputs.",
+             "detail": "Do this on 8.0: a stored program with a removed MASTER/SLAVE statement stops the data dictionary upgrade. Replace only the replication statements with their SOURCE/REPLICA equivalents. Leave identifiers, the REPLICATION SLAVE privilege and the slave_* system tables untouched. Review scripts, automation and runbooks by hand too: they are not MARMOT inputs.",
              "citations": [cite(BREAKING), cite(COMPAT)], "related_findings": ids("replication.legacy-syntax")})
     pk = ids("cluster.strict-mode-primary-key", "cluster.pk-ddl-blocked")
     if pk:
@@ -171,6 +171,27 @@ def _steps(doc, request, findings, extra_plan=()):
     return plan, backup, rollback
 
 
+def _missing_includes(parsed):
+    """Include directives whose files were not passed as mycnf inputs.
+
+    '!include FILE' is covered when another mycnf input has the same file name. MARMOT cannot list an
+    '!includedir' directory offline, so it is covered when any other mycnf input was passed.
+    """
+    missing = []
+    for i, (label, p) in enumerate(parsed):
+        others = [os.path.basename(str(lb)) for j, (lb, _) in enumerate(parsed) if j != i]
+        for n, raw in p.includes:
+            directive, _, target = raw.partition(" ")
+            target = target.strip()
+            if directive == "!includedir":
+                covered = bool(others)
+            else:
+                covered = os.path.basename(target) in others
+            if not covered:
+                missing.append((label, n, raw))
+    return missing
+
+
 def check(request, base_dir=".", doc=None, now=None):
     """Run MARMOT on a request dict. Raises RequestError for unusable input."""
     req_schema = _load_schema(paths.REQUEST_SCHEMA)
@@ -202,9 +223,9 @@ def check(request, base_dir=".", doc=None, now=None):
     sev_order = ["blocker", "high", "medium", "low", "info"]
     findings.sort(key=lambda f: sev_order.index(f["severity"]))
     extra_nc = list(ctx.notes)
-    includes = [(label, n, raw) for label, p in ctx.mycnf for n, raw in p.includes]
-    if includes:
-        where = "; ".join(f"{label} line {n}: {red.text(raw)}" for label, n, raw in includes)
+    missing = _missing_includes(ctx.mycnf)
+    if missing:
+        where = "; ".join(f"{label} line {n}: {red.text(raw)}" for label, n, raw in missing)
         extra_nc.append({"check_id": "config.included-files", "needs": ["mycnf"],
                          "reason": f"The configuration includes other files that were not provided ({where}). Pass each included file as another mycnf input."})
     for i, f in enumerate(findings, 1):

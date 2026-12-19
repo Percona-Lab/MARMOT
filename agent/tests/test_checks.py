@@ -2,6 +2,8 @@
 
 Each test pins a rule the test cases cannot reach on their own.
 """
+import os
+import tempfile
 import unittest
 
 from marmot import ddl, engine, mycnf, showvars
@@ -159,6 +161,62 @@ class Version(unittest.TestCase):
     def test_ps_has_no_version_finding(self):
         r = run("ps", [("show_variables", "version\t8.0.32-24\n")])
         self.assertNotIn("version.minimum-source", ids(r))
+
+
+class Includes(unittest.TestCase):
+    def nc(self, inputs):
+        with tempfile.TemporaryDirectory() as d:
+            for name, text in inputs:
+                with open(os.path.join(d, name), "w", encoding="utf-8") as fh:
+                    fh.write(text)
+            req = {"marmot_request_version": "0.1", "product": "ps",
+                   "inputs": [{"kind": "mycnf", "path": name} for name, _ in inputs]}
+            report = engine.check(req, d)
+        return [n for n in report["not_checked"] if n["check_id"] == "config.included-files"]
+
+    def test_content_inputs_keep_the_note_for_include_file(self):
+        r = run("ps", [("mycnf", "!include /etc/mysql/extra.cnf\n"), ("mycnf", "[mysqld]\n")])
+        self.assertIn("config.included-files", [n["check_id"] for n in r["not_checked"]])
+
+    def test_includedir_alone_is_reported(self):
+        n = self.nc([("my.cnf", "!includedir /etc/mysql/conf.d/\n[mysqld]\n")])
+        self.assertEqual(len(n), 1)
+        self.assertIn("line 1", n[0]["reason"])
+
+    def test_includedir_with_other_files_is_covered(self):
+        self.assertEqual(self.nc([("my.cnf", "!includedir /etc/mysql/mysql.conf.d/\n"),
+                                  ("mysqld.cnf", "[mysqld]\nexpire_logs_days=7\n")]), [])
+
+    def test_include_file_matched_by_name(self):
+        self.assertEqual(self.nc([("my.cnf", "!include /etc/mysql/extra.cnf\n"), ("extra.cnf", "[mysqld]\n")]), [])
+
+    def test_include_file_not_given_is_reported(self):
+        n = self.nc([("my.cnf", "!include /etc/mysql/extra.cnf\n!includedir /etc/mysql/conf.d/\n"),
+                     ("other.cnf", "[mysqld]\n")])
+        self.assertEqual(len(n), 1)
+        self.assertIn("extra.cnf", n[0]["reason"])
+        self.assertNotIn("conf.d", n[0]["reason"])
+
+
+class LegacySyntaxSeverity(unittest.TestCase):
+    def sev(self, body):
+        r = run("ps", [("mycnf", "[mysqld]\n"), ("schema_ddl", "DELIMITER ;;\nCREATE PROCEDURE p() BEGIN " + body + " END ;;\nDELIMITER ;\n")])
+        return [f["severity"] for f in r["findings"] if f["check_id"] == "replication.legacy-syntax"]
+
+    def test_statement_is_blocker(self):
+        self.assertEqual(self.sev("SHOW SLAVE STATUS;"), ["blocker"])
+
+    def test_function_is_high(self):
+        self.assertEqual(self.sev("SELECT WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS('x', 1);"), ["high"])
+
+    def test_event_is_blocker(self):
+        r = run("ps", [("mycnf", "[mysqld]\n"), ("schema_ddl", "CREATE EVENT e ON SCHEDULE EVERY 1 DAY DISABLE DO STOP SLAVE;\n")])
+        self.assertEqual([f["severity"] for f in r["findings"] if f["check_id"] == "replication.legacy-syntax"], ["blocker"])
+
+    def test_blocker_cites_the_shell_syntax_check(self):
+        r = run("ps", [("mycnf", "[mysqld]\n"), ("schema_ddl", "CREATE EVENT e ON SCHEDULE EVERY 1 DAY DISABLE DO STOP SLAVE;\n")])
+        urls = [c["url"] for f in r["findings"] for c in f["citations"]]
+        self.assertTrue(any("mysql-shell-utilities-upgrade" in u for u in urls))
 
 
 if __name__ == "__main__":

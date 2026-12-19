@@ -16,6 +16,7 @@ DEFAULTS = "https://docs.percona.com/percona-server/8.4/8.4-defaults-and-tuning.
 PXC_8411 = "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.11-11.html"
 PXC_8413 = "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.4.13-13.html"
 COMPONENTS = "https://docs.percona.com/percona-server/8.4/upgrade-components.html"
+SHELL_CHECKER = "https://dev.mysql.com/doc/mysql-shell/8.4/en/mysql-shell-utilities-upgrade.html"
 PXC_UPGRADE = "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html"
 
 SECTIONS = {
@@ -23,6 +24,7 @@ SECTIONS = {
                "replication.legacy-syntax": "Replication terminology and commands"},
     DEFAULTS: {"config.new-defaults": "Notable InnoDB default changes",
                "config.old-default-override": "Configuration review checklist"},
+    SHELL_CHECKER: {"replication.legacy-syntax": "Utility Checks: syntax"},
     COMPONENTS: {"config.keyring-plugin": "Upgrade from plugins to components",
                  "config.plugin-to-component": "Upgrade from plugins to components"},
     PXC_8411: {"*": "Improvements: PXC-5106"},
@@ -273,18 +275,21 @@ def legacy_replication(ctx):
                 if not evidence:
                     continue
                 repl = "; ".join(f"{o.rstrip('(')} becomes {n.rstrip('(')}" for o, n in used)
-                stmts = any(not o.endswith("(") for o, _ in used)
-                funcs = any(o.endswith("(") for o, _ in used)
-                why = " and ".join(x for x in (
-                    "the MASTER/SLAVE statements cause syntax errors" if stmts else "",
-                    "WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS() no longer exists" if funcs else "") if x)
-                found.append(_finding(
-                    "replication.legacy-syntax", "replication", e["severity"],
-                    f"{st.kind.capitalize()} {st.name} uses replication syntax removed in 8.4",
-                    evidence,
-                    f"These are removed in 8.4: {why}, so {st.kind} {st.name} fails when it runs after the upgrade. "
-                    f"Replacements: {repl}.",
-                    e["action"], ctx.cites(e)))
+                what = f"{st.kind} {st.name}"
+                if e["severity"] == "blocker":
+                    title = f"{st.kind.capitalize()} {st.name} uses MASTER/SLAVE statements, which stop the upgrade"
+                    impact = (f"These statements are removed in 8.4 and are syntax errors there. The 8.4 server checks the "
+                              f"syntax of stored programs while it upgrades the data dictionary, so {what} makes the upgrade "
+                              f"abort and the 8.4 server does not start until it is fixed. In MARMOT's own test (PS 8.0.46 "
+                              f"to 8.4.13) the error was 'Error in parsing Routine ... during upgrade', the failed data "
+                              f"dictionary upgrade was rolled back, and 8.0 could start the data directory again. "
+                              f"Replacements: {repl}.")
+                else:
+                    title = f"{st.kind.capitalize()} {st.name} calls WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS(), removed in 8.4"
+                    impact = (f"The function no longer exists in 8.4. The call still parses, so the upgrade completes, but "
+                              f"{what} fails when it runs. Replacements: {repl}.")
+                found.append(_finding("replication.legacy-syntax", "replication", e["severity"], title,
+                                      evidence, impact, e["action"], ctx.cites(e)))
     return found
 
 

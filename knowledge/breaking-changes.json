@@ -662,8 +662,8 @@
       "id": "replication-legacy-statements",
       "check_id": "replication.legacy-syntax",
       "use": "finding",
-      "severity": "high",
-      "title": "MASTER/SLAVE statements and WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS() are removed in 8.4",
+      "severity": "blocker",
+      "title": "MASTER/SLAVE statements are removed in 8.4, and a stored program that uses one stops the upgrade",
       "detect": {
         "inputs": [
           "schema_ddl"
@@ -674,12 +674,59 @@
           "STOP SLAVE": "STOP REPLICA",
           "SHOW SLAVE STATUS": "SHOW REPLICA STATUS",
           "SHOW MASTER STATUS": "SHOW BINARY LOG STATUS",
-          "RESET MASTER": "RESET BINARY LOGS AND GTIDS",
+          "RESET MASTER": "RESET BINARY LOGS AND GTIDS"
+        }
+      },
+      "replacement": "SOURCE/REPLICA statements",
+      "action": "Replace the statements in stored procedures, functions and events on 8.0, before the upgrade. Run the MySQL Shell upgrade checker as well: its syntax check covers every stored program on the server, including any missing from the schema dump. Scripts, runbooks and automation are not MARMOT inputs: review them by hand. Do not rename the REPLICATION SLAVE privilege or slave_* system tables.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://dev.mysql.com/doc/mysql-shell/8.4/en/mysql-shell-utilities-upgrade.html",
+          "title": "MySQL Shell 8.4: Upgrade Checker Utility (syntax check)",
+          "source": "upstream",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "replication-legacy-gtid-function",
+      "check_id": "replication.legacy-syntax",
+      "use": "finding",
+      "severity": "high",
+      "title": "WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS() is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "schema_ddl"
+        ],
+        "statements": {
           "WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS(": "WAIT_FOR_EXECUTED_GTID_SET("
         }
       },
-      "replacement": "SOURCE/REPLICA statements and WAIT_FOR_EXECUTED_GTID_SET()",
-      "action": "Replace the statements in stored routines, events and triggers. Scripts, runbooks and automation are not MARMOT inputs: review them by hand. Do not rename the REPLICATION SLAVE privilege or slave_* system tables.",
+      "replacement": "WAIT_FOR_EXECUTED_GTID_SET()",
+      "action": "Replace the call with WAIT_FOR_EXECUTED_GTID_SET() in stored programs. Scripts and automation are not MARMOT inputs: review them by hand.",
       "sources": [
         {
           "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",

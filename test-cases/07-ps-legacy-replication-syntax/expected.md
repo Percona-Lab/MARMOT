@@ -13,14 +13,14 @@ A Percona Server 8.0 replica whose stored programs still use MASTER/SLAVE replic
 
 Request: [request.json](request.json). Checks judged by this case: `replication.legacy-syntax`, `config.removed-variable`.
 
-Overall risk must be at least **high**.
+Overall risk must be at least **blocker**.
 
 ## Expected findings
 
 | Check | Severity | Evidence | Sources |
 |-------|----------|----------|---------|
-| `replication.legacy-syntax` | high | schema_ddl lines 17 and 18: `STOP SLAVE;`, `START SLAVE;` in procedure `ops.restart_replication` | [Breaking and incompatible changes in 8.4](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html), [Compatibility and removed items in 8.4](https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html) |
-| `replication.legacy-syntax` | high | schema_ddl line 35: `CHANGE MASTER TO MASTER_DELAY = 3600;` in procedure `ops.set_delay` | Same |
+| `replication.legacy-syntax` | blocker | schema_ddl lines 17 and 18: `STOP SLAVE;`, `START SLAVE;` in procedure `ops.restart_replication` | [Breaking and incompatible changes in 8.4](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html), [Compatibility and removed items in 8.4](https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html) |
+| `replication.legacy-syntax` | blocker | schema_ddl line 35: `CHANGE MASTER TO MASTER_DELAY = 3600;` in procedure `ops.set_delay` | Same |
 | `replication.legacy-syntax` | high | schema_ddl line 44: `WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS(gtids, 10)` in function `ops.wait_for_gtids` | Same |
 
 A correct report cites at least one of the sources listed for each finding. No `config.removed-variable` finding: the my.cnf only has current options.
@@ -45,3 +45,4 @@ A correct report cites at least one of the sources listed for each finding. No `
 ## Notes
 
 - Scripts, runbooks and automation outside the database are not MARMOT inputs, so a clean result here does not cover them.
+- Severity: a stored program with a removed MASTER/SLAVE statement is a syntax error in 8.4, and the 8.4 server checks stored program syntax during the data dictionary upgrade, so the upgrade aborts (blocker). MARMOT reproduced this on 2026-12-19 for a procedure and an event (PS 8.0.46-37 to 8.4.13-13). A call to the removed WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS() still parses, so the upgrade completes and the function fails only when it runs (high).
