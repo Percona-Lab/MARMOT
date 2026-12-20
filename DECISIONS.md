@@ -129,3 +129,8 @@ MARMOT has a page on CHAOS Pages (chaos.percona.com/pages/marmot), shared with a
 
 - No advice on the `audit_log` and `audit_log_filter` plugins for now, so MARMOT no longer plans a move to `component_audit_log_filter`. Revisit later.
 - Five more removed options are blockers: `relay_log_info_repository`, `relay_log_info_file`, `master_info_file`, `slave_rows_search_algorithms` and `show_old_temporals`. Percona's 8.4 pages don't list them, and Percona's breaking-changes page sends readers to the MySQL 8.4 manual for the rest, so they cite the upstream "What is new in MySQL 8.4" page. On the test VM, Percona Server 8.4.13-13 refused each one with `unknown variable`, the same error as `expire_logs_days`.
+
+## 2026-12-20: Repository is public
+
+Supersedes "Repository is private until team review". The repository was made public before the team review, so testers, reviewers and possible teammates can read the code and send pull requests from forks without being added as collaborators. The competition also asks entrants to assume their code will be open source.
+

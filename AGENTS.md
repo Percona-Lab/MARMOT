@@ -4,7 +4,7 @@ This file is the shared context for MARMOT. Every person and every AI tool worki
 
 ## Data rules
 
-**This repository is private during initial review and will be made public. Write every commit as if it is public already. These rules have no exceptions.**
+**This repository is public. Write every commit, issue and PR for a public audience. These rules have no exceptions.**
 
 - **No customer data, customer names, ticket contents, hostnames or Percona confidential data, ever.**
 - **`test-cases/` holds synthetic or fully anonymized samples only.**

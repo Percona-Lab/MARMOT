@@ -29,7 +29,7 @@ The 8.0 to 8.4 upgrade is not a simple version bump. Options removed in 8.4 that
 
 ## Contributing
 
-Read [AGENTS.md](AGENTS.md) before opening a PR. This repository will be public: never commit customer data, customer names, ticket contents, hostnames or Percona confidential data.
+Read [AGENTS.md](AGENTS.md) before opening a PR. This repository is public: never commit customer data, customer names, ticket contents, hostnames or Percona confidential data.
 
 ## Background
 
