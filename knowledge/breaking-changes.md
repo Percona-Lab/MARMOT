@@ -22,8 +22,8 @@ Every source was checked with percona-dk on 2026-12-19. Sources marked upstream 
 | [`config.new-defaults`](#confignew-defaults) | 11 | medium | finding | PS, PXC |
 | [`config.numa-populate`](#confignuma-populate) | 1 | low | finding | PS, PXC |
 | [`config.old-default-override`](#configold-default-override) | 1 | info | finding | PS, PXC |
-| [`config.plugin-to-component`](#configplugin-to-component) | 2 | medium, low | finding, plan | PS, PXC |
-| [`config.removed-variable`](#configremoved-variable) | 19 | blocker | finding | PS, PXC |
+| [`config.plugin-to-component`](#configplugin-to-component) | 1 | medium | finding | PS, PXC |
+| [`config.removed-variable`](#configremoved-variable) | 24 | blocker | finding | PS, PXC |
 | [`replication.legacy-counters`](#replicationlegacy-counters) | 1 | info | plan | PS, PXC |
 | [`replication.legacy-syntax`](#replicationlegacy-syntax) | 2 | blocker, high | finding | PS, PXC |
 | [`schema.autoinc-float`](#schemaautoinc-float) | 1 | high | finding | PS, PXC |
@@ -210,13 +210,6 @@ Every source was checked with percona-dk on 2026-12-19. Sources marked upstream 
 - **Action:** Switch to the component while still on 8.0, before the upgrade.
 - **Sources:** [PS 8.4: Upgrade from plugins to components](https://docs.percona.com/percona-server/8.4/upgrade-components.html), [PS 8.4: Upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html)
 
-### audit_log and audit_log_filter plugins move to component_audit_log_filter
-
-- **Severity:** low | **Use:** plan | **Products:** PS, PXC | **Inputs:** `mycnf`
-- **Replacement:** component_audit_log_filter
-- **Action:** Plan the move after the upgrade: audit_log is deprecated in 8.4, and audit_log_filter transitions to the component after the upgrade.
-- **Sources:** [PS 8.4: Upgrade from plugins to components](https://docs.percona.com/percona-server/8.4/upgrade-components.html)
-
 ## config.removed-variable
 
 Inputs: `mycnf`. Action for every row: Remove the option from every server option group before the first 8.4 start, and use the replacement if there is one.
@@ -240,6 +233,11 @@ Inputs: `mycnf`. Action for every row: Remove the option from every server optio
 | `new` | None listed | blocker | [PS 8.4: Compatibility and removed items](https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html) |
 | `transaction_write_set_extraction` | None listed | blocker | [PS 8.4: Upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html) |
 | `master_info_repository` | None listed | blocker | [PS 8.4: Upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html) |
+| `relay_log_info_repository` | None listed | blocker | [MySQL 8.4: What is new since 8.0 (features removed)](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html) |
+| `relay_log_info_file` | None listed | blocker | [MySQL 8.4: What is new since 8.0 (features removed)](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html) |
+| `master_info_file` | None listed | blocker | [MySQL 8.4: What is new since 8.0 (features removed)](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html) |
+| `slave_rows_search_algorithms` | None listed | blocker | [MySQL 8.4: What is new since 8.0 (features removed)](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html) |
+| `show_old_temporals` | None listed | blocker | [MySQL 8.4: What is new since 8.0 (features removed)](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html) |
 | `log_bin_use_v1_row_events` | None listed | blocker | [PS 8.4: Upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html) |
 | `innodb_api_*`, `daemon_memcached*` | None listed | blocker | [PS 8.4: Compatibility and removed items](https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html), [PS 8.4: Upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html) |
 

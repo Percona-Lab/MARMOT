@@ -543,6 +543,156 @@
       "status": "verified"
     },
     {
+      "id": "removed-option-relay-log-info-repository",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "relay_log_info_repository is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "relay_log_info_repository"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start. 8.4 keeps replication metadata in crash-safe tables only.",
+      "sources": [
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html",
+          "title": "MySQL 8.4: What is new since 8.0 (features removed)",
+          "source": "upstream",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-relay-log-info-file",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "relay_log_info_file is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "relay_log_info_file"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start. 8.4 keeps replication metadata in crash-safe tables only.",
+      "sources": [
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html",
+          "title": "MySQL 8.4: What is new since 8.0 (features removed)",
+          "source": "upstream",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-master-info-file",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "master_info_file is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "master_info_file"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start. 8.4 keeps replication metadata in crash-safe tables only.",
+      "sources": [
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html",
+          "title": "MySQL 8.4: What is new since 8.0 (features removed)",
+          "source": "upstream",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-slave-rows-search-algorithms",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "slave_rows_search_algorithms is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "slave_rows_search_algorithms"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start. 8.4 always uses HASH_SCAN,INDEX_SCAN.",
+      "sources": [
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html",
+          "title": "MySQL 8.4: What is new since 8.0 (features removed)",
+          "source": "upstream",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-show-old-temporals",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "show_old_temporals is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "show_old_temporals"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start. It has had no effect in recent 8.0 releases.",
+      "sources": [
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html",
+          "title": "MySQL 8.4: What is new since 8.0 (features removed)",
+          "source": "upstream",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
       "id": "removed-option-log-bin-use-v1-row-events",
       "check_id": "config.removed-variable",
       "use": "finding",
@@ -1055,37 +1205,6 @@
         {
           "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
           "title": "PS 8.4: Upgrade checklist",
-          "source": "percona",
-          "verified_on": "2026-12-19"
-        }
-      ],
-      "products": [
-        "ps",
-        "pxc"
-      ],
-      "status": "verified"
-    },
-    {
-      "id": "config-audit-log-plugins",
-      "check_id": "config.plugin-to-component",
-      "use": "plan",
-      "severity": "low",
-      "title": "audit_log and audit_log_filter plugins move to component_audit_log_filter",
-      "detect": {
-        "inputs": [
-          "mycnf"
-        ],
-        "option_values_contain": {
-          "plugin-load-add": "audit_log",
-          "plugin-load": "audit_log"
-        }
-      },
-      "replacement": "component_audit_log_filter",
-      "action": "Plan the move after the upgrade: audit_log is deprecated in 8.4, and audit_log_filter transitions to the component after the upgrade.",
-      "sources": [
-        {
-          "url": "https://docs.percona.com/percona-server/8.4/upgrade-components.html",
-          "title": "PS 8.4: Upgrade from plugins to components",
           "source": "percona",
           "verified_on": "2026-12-19"
         }

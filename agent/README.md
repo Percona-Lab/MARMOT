@@ -34,7 +34,7 @@ MVP (issue #4) plus follow-up checks. Ten checks run, each citing the Percona do
 | `cluster.strict-mode-primary-key` | schema DDL (PXC) | Tables without a primary key under strict mode ENFORCING or MASTER |
 | `cluster.pk-ddl-blocked` | schema DDL (PXC) | The same tables when the target is PXC 8.4.11 up to 8.4.13, which also blocks CREATE and ALTER |
 | `config.keyring-plugin` | my.cnf | The `keyring_file` plugin (blocker, with encrypted tables from the schema dump as extra evidence) or `keyring_vault` (high) |
-| `config.plugin-to-component` | my.cnf | The `data_masking` plugin (move on 8.0). `audit_log` and `audit_log_filter` become a post-upgrade plan step, not a finding |
+| `config.plugin-to-component` | my.cnf | The `data_masking` plugin (move on 8.0). `audit_log` and `audit_log_filter` get no advice on purpose (see DECISIONS.md) |
 | `version.minimum-source` | request or SHOW VARIABLES (PXC) | The source version, with a reminder to reach the latest 8.0 release first |
 
 Every other check in the knowledge base is listed under "not checked" in the report, with the inputs it would need. Formats: [FORMATS.md](FORMATS.md), schemas in [schema/](schema/), worked example in [examples/pxc-3-node/](examples/pxc-3-node/).

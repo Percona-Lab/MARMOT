@@ -2,6 +2,7 @@
 
 Each test pins a rule the test cases cannot reach on their own.
 """
+import json
 import os
 import tempfile
 import unittest
@@ -130,11 +131,6 @@ class Plugins(unittest.TestCase):
         self.assertEqual([x["severity"] for x in f], ["high"])
         self.assertTrue(any(s["phase"] == "post" and "keyring_vault" in s["title"] for s in r["upgrade_plan"]))
 
-    def test_audit_log_filter_is_a_plan_step_only(self):
-        r = run("ps", [("mycnf", "[mysqld]\nplugin-load-add=audit_log_filter.so\n")])
-        self.assertNotIn("config.plugin-to-component", ids(r))
-        self.assertTrue(any("audit_log" in s["title"] and s["phase"] == "post" for s in r["upgrade_plan"]))
-
     def test_client_group_is_ignored(self):
         r = run("ps", [("mycnf", "[client]\nearly-plugin-load=keyring_file.so\n[mysqld]\n")])
         self.assertNotIn("config.keyring-plugin", ids(r))
@@ -217,6 +213,21 @@ class LegacySyntaxSeverity(unittest.TestCase):
         r = run("ps", [("mycnf", "[mysqld]\n"), ("schema_ddl", "CREATE EVENT e ON SCHEDULE EVERY 1 DAY DISABLE DO STOP SLAVE;\n")])
         urls = [c["url"] for f in r["findings"] for c in f["citations"]]
         self.assertTrue(any("mysql-shell-utilities-upgrade" in u for u in urls))
+
+
+class AuditAndRemovedOptions(unittest.TestCase):
+    def test_more_removed_options_are_blockers(self):
+        names = ["relay_log_info_repository", "relay-log-info-file", "master_info_file",
+                 "slave_rows_search_algorithms", "show_old_temporals"]
+        cnf = "[mysqld]\n" + "".join(f"{n}=x\n" for n in names)
+        f = [x for x in run("ps", [("mycnf", cnf)])["findings"] if x["check_id"] == "config.removed-variable"]
+        self.assertEqual(len(f), 5)
+        self.assertTrue(all(x["severity"] == "blocker" for x in f))
+
+    def test_audit_plugins_get_no_advice(self):
+        cnf = "[mysqld]\nplugin-load-add=audit_log.so\nplugin-load-add=audit_log_filter.so\n"
+        r = run("ps", [("mycnf", cnf)])
+        self.assertNotIn("audit_log", json.dumps(r))
 
 
 if __name__ == "__main__":

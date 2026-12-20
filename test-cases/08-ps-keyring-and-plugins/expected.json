@@ -55,7 +55,7 @@
       "input": "mycnf",
       "location": "line 7",
       "contains": "plugin-load-add=audit_log.so",
-      "why": "audit_log moves to component_audit_log_filter after the upgrade. It belongs in the upgrade plan, not in the findings."
+      "why": "MARMOT gives no advice on the audit plugins for now. It neither flags nor plans anything for them."
     },
     {
       "check_id": "config.keyring-plugin",
