@@ -58,11 +58,11 @@ Scope changes are recorded in [DECISIONS.md](DECISIONS.md).
 
 ## Supported AI tools
 
-MARMOT is not tied to one AI vendor. The MCP server is the product. Each AI tool gets a thin setup adapter in `agent/adapters/`.
+MARMOT is not tied to one AI vendor. The MCP server is the product. Setup for each AI tool is in [agent/README.md](agent/README.md#connect-an-ai-tool). Per-tool adapters in `agent/adapters/` and the shared skill are planned, not built yet (issue #2).
 
 | Tool | How it connects to MARMOT | Reads this repo's instructions from |
 |------|---------------------------|-------------------------------------|
-| Claude (Claude Code, Claude Desktop) | Plugin that bundles the MCP server config and the MARMOT skill | CLAUDE.md (points here) |
+| Claude (Claude Code, Claude Desktop) | `claude mcp add`, or `mcpServers` in `claude_desktop_config.json`. Planned: a plugin that bundles this with the MARMOT skill | CLAUDE.md (points here) |
 | OpenAI Codex | `codex mcp add`, or `[mcp_servers]` in `.codex/config.toml` | AGENTS.md |
 | GitHub Copilot | `.vscode/mcp.json` in agent mode, or repository MCP config for the coding agent | AGENTS.md |
 | xAI Grok | `grok mcp add --transport http` in the Grok CLI, or remote MCP tools in the xAI API | To be confirmed |
@@ -118,4 +118,4 @@ Starting sources, verified with percona-dk on 2026-12-01. Notes and status for e
 - [PS 8.4 upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html)
 - [PXC 8.4 upgrade guide](https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html)
 
-Known gotchas still being verified are listed in [knowledge/sources.md](knowledge/sources.md#known-gotchas-to-verify).
+Items that are not verified yet are on the [watch list](knowledge/breaking-changes.md#watch-list). How the first gotchas were resolved is in [knowledge/sources.md](knowledge/sources.md).

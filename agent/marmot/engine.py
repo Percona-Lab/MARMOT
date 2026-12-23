@@ -10,9 +10,11 @@ Rules this module enforces:
 - A check whose inputs are missing, or that is not implemented yet, is listed under
   not_checked. MARMOT never guesses.
 """
+import codecs
 import datetime
 import json
 import os
+import re
 
 from . import checks, ddl, knowledge, mycnf, paths, schema, showvars
 from .checks import BREAKING, CHECKLIST, COMPAT, COMPONENTS, DEFAULTS, PXC_8411, PXC_8413, PXC_UPGRADE
@@ -24,6 +26,7 @@ CATEGORY = {"config", "auth", "replication", "cluster", "schema", "backup", "ver
 SHELL_UPGRADE = "https://dev.mysql.com/doc/mysql-shell/8.4/en/mysql-shell-utilities-upgrade.html"
 AUTH_METHODS = "https://docs.percona.com/percona-server/8.4/authentication-methods.html"
 STRATEGIES = "https://docs.percona.com/percona-server/8.4/upgrade-strategies.html"
+SERVER_VARS = "https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html"
 INNODB_VARS = "https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html"
 # Checks whose knowledge entry always becomes a plan step, so they never go to not_checked.
 ALWAYS_PLANNED = {"upgrade.slow-shutdown"}
@@ -41,22 +44,36 @@ def _load_schema(path):
         return json.load(fh)
 
 
+def decode(data):
+    """Text from file bytes: UTF-8 or UTF-16 with a byte order mark, UTF-8, else Latin-1 (never fails).
+
+    Windows editors and PowerShell add byte order marks. Option names and SQL keywords are ASCII, so
+    Latin-1 is a safe fallback for comments and strings in another encoding.
+    """
+    if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return data.decode("utf-16", errors="replace")
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return data.decode("latin-1")
+
+
 def read_inputs(request, base_dir):
     """Return {kind: [(label, text), ...]} for every input in the request."""
     got = {}
     for i, inp in enumerate(request["inputs"]):
         if "content" in inp:
-            label, text = inp.get("path") or f"input {i + 1}", inp["content"]
+            label, text = inp.get("path") or f"input {i + 1}", inp["content"].lstrip("\ufeff")
         else:
             path = inp["path"] if os.path.isabs(inp["path"]) else os.path.join(base_dir, inp["path"])
             try:
-                with open(path, encoding="utf-8") as fh:
-                    text = fh.read()
-            except OSError as exc:
-                raise RequestError(f"cannot read input {inp['path']}: {exc.strerror}") from None
+                with open(path, "rb") as fh:
+                    text = decode(fh.read())
+            except (OSError, ValueError) as exc:  # ValueError: a null byte in the path
+                raise RequestError(f"cannot read input {inp['path']!r}: {getattr(exc, 'strerror', None) or exc}") from None
             label = os.path.basename(inp["path"])
         if inp["kind"] == "schema_ddl":
-            rows = [st for st in ddl.parse(text) if st.kind == "other" and st.first_line.upper().startswith(("INSERT", "REPLACE"))]
+            rows = [st for st in ddl.parse(text) if st.kind == "other" and re.match(r"\s*(?:INSERT|REPLACE)\b", st.code, re.I)]
             if rows:
                 raise RequestError(f"{label} line {rows[0].start}: schema DDL must not contain row data (INSERT or REPLACE statements). Dump with --no-data.")
         got.setdefault(inp["kind"], []).append((label, text))
@@ -106,6 +123,7 @@ def _steps(doc, request, findings, extra_plan=()):
              "detail": "The PXC upgrade guide asks for the latest 8.0 release before the upgrade to 8.4.",
              "citations": [cite(PXC_UPGRADE)], "related_findings": ids("version.minimum-source")})
     removed = ids("config.removed-variable")
+    stops_start = [f["id"] for f in findings if f["id"] in removed and f["severity"] == "blocker"]
     if removed:
         add({"phase": "pre", "title": "Remove options that no longer exist in 8.4 from the configuration file",
              "detail": "Edit every server option group on every server before the first 8.4 start.",
@@ -126,13 +144,20 @@ def _steps(doc, request, findings, extra_plan=()):
              "citations": [cite(BREAKING), cite(AUTH_METHODS)], "related_findings": ids("auth.native-password-disabled")})
     if ids("replication.legacy-syntax"):
         add({"phase": "pre", "title": "Replace removed replication statements in stored programs",
-             "detail": "Do this on 8.0: a stored program with a removed MASTER/SLAVE statement stops the data dictionary upgrade. Replace only the replication statements with their SOURCE/REPLICA equivalents. Leave identifiers, the REPLICATION SLAVE privilege and the slave_* system tables untouched. Review scripts, automation and runbooks by hand too: they are not MARMOT inputs.",
+             "detail": "Do this on 8.0: a stored program with a removed statement stops the data dictionary upgrade. Replace only the replication statements with their SOURCE/REPLICA equivalents. Leave identifiers, the REPLICATION SLAVE privilege and the slave_* system tables untouched. Review scripts, automation and runbooks by hand too: they are not MARMOT inputs.",
              "citations": [cite(BREAKING), cite(COMPAT)], "related_findings": ids("replication.legacy-syntax")})
     pk = ids("cluster.strict-mode-primary-key", "cluster.pk-ddl-blocked")
     if pk:
         add({"phase": "pre", "title": "Add primary keys to tables that have none",
              "detail": "Choose each key with the application team. Add the keys while the cluster still runs 8.0, and do not target a PXC release from 8.4.11 up to 8.4.13 while tables without a primary key remain.",
              "citations": [cite(PXC_8413), cite(PXC_8411)], "related_findings": pk})
+    fks = ids("schema.fk-non-standard-key")
+    if fks:
+        add({"phase": "pre", "title": "Fix foreign keys that reference non-unique or partial keys",
+             "detail": "Where the parent data is unique, add a UNIQUE key on the referenced columns, or point the foreign key at the "
+                       "parent's primary key. Choose with the application team. Foreign keys left as they are cannot be created "
+                       "again on 8.4, for example when a dump is reloaded, unless restrict_fk_on_non_standard_key is OFF.",
+             "citations": [cite(BREAKING), cite(SERVER_VARS)], "related_findings": fks})
     add({"phase": "pre", "title": "Run the MySQL Shell upgrade checker with --config-path",
                  "detail": "Install percona-mysql-shell 8.4 first. Without --config-path the checker does not check the configuration file. Pass its JSON report to MARMOT as upgrade_checker_json.",
                  "commands": [{"type": "shell", "text": "mysqlsh -- util check-for-server-upgrade root@localhost:3306 --target-version=8.4 --config-path=/etc/my.cnf --output-format=JSON"}],
@@ -177,18 +202,18 @@ def _steps(doc, request, findings, extra_plan=()):
         "steps": [
             {"order": 1, "phase": "pre", "title": "Take a full backup with Percona XtraBackup 8.0 before the upgrade",
              "detail": "Install percona-xtrabackup-80 from the pxb-80 repository. xtrabackup reads the server settings from the configuration file. Use an empty target directory, then rehearse the restore.",
-             "commands": [{"type": "shell", "text": "sudo xtrabackup --backup --target-dir=/data/backups/ps-8.0"}],
+             "commands": [{"type": "shell", "text": "sudo xtrabackup --backup --target-dir=/data/backups/" + request["product"] + "-8.0"}],
              "citations": [cite(CHECKLIST)]},
             {"order": 2, "phase": "post", "title": "Take a new full backup with Percona XtraBackup 8.4 after the upgrade",
              "detail": "PXB 8.4 backs up 8.4 servers only. Install percona-xtrabackup-84 from the pxb-84 repository and write to an empty target directory.",
-             "commands": [{"type": "shell", "text": "sudo xtrabackup --backup --target-dir=/data/backups/ps-8.4"}],
+             "commands": [{"type": "shell", "text": "sudo xtrabackup --backup --target-dir=/data/backups/" + request["product"] + "-8.4"}],
              "citations": backup_cites},
         ],
     }
     rollback = [{"order": 1, "phase": "rollback", "title": "Restore the 8.0 backup to go back",
                  "detail": "After the first 8.4 start has upgraded the data directory, the 8.0 server cannot start it. Going back means restoring the backup taken with XtraBackup 8.0.",
-                 "citations": [cite(CHECKLIST)], "related_findings": removed or None}]
-    if not removed:
+                 "citations": [cite(CHECKLIST)], "related_findings": stops_start or None}]
+    if not stops_start:
         del rollback[0]["related_findings"]
     return plan, backup, rollback
 

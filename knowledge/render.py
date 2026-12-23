@@ -78,11 +78,15 @@ def render(doc):
 
 
 def main():
-    doc = json.load(open(os.path.join(HERE, "breaking-changes.json"), encoding="utf-8"))
+    with open(os.path.join(HERE, "breaking-changes.json"), encoding="utf-8") as fh:
+        doc = json.load(fh)
     md = render(doc)
     path = os.path.join(HERE, "breaking-changes.md")
     if "--check" in sys.argv:
-        current = open(path, encoding="utf-8").read() if os.path.exists(path) else ""
+        current = ""
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as fh:
+                current = fh.read()
         if current != md:
             print("breaking-changes.md is out of date. Run: python3 knowledge/render.py")
             sys.exit(1)

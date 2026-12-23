@@ -1,10 +1,20 @@
 """Render a MARMOT report as Markdown (agent/FORMATS.md, section 3)."""
+import re
 
 _SEV = ["blocker", "high", "medium", "low", "info"]
 _PRODUCT = {"ps": "Percona Server for MySQL", "pxc": "Percona XtraDB Cluster"}
 _INPUT = {"mycnf": "my.cnf", "schema_ddl": "schema DDL", "show_variables": "SHOW VARIABLES",
           "show_global_status": "SHOW GLOBAL STATUS", "pt_summary": "pt-summary", "pt_mysql_summary": "pt-mysql-summary",
           "upgrade_checker_json": "Upgrade Checker JSON"}
+
+
+def _code(text):
+    """A Markdown code span that survives backticks in the text, such as quoted SQL names."""
+    text = " ".join(text.split())
+    if "`" not in text:
+        return f"`{text}`"
+    fence = "`" * (max(len(run) for run in re.findall(r"`+", text)) + 1)
+    return f"{fence} {text} {fence}"
 
 
 def _links(cites):
@@ -41,7 +51,7 @@ def markdown(r):
     if not r["findings"]:
         out += ["No findings from the checks that ran.", ""]
     for f in sorted(r["findings"], key=lambda f: (_SEV.index(f["severity"]), int(f["id"][1:]))):
-        ev = "; ".join(f"{_INPUT.get(e['input'], e['input'])} {e['location']}: `{e['excerpt']}`" for e in f["evidence"])
+        ev = "; ".join(f"{_INPUT.get(e['input'], e['input'])} {e['location']}: {_code(e['excerpt'])}" for e in f["evidence"])
         out += [f"### {f['id']}. {f['severity'].capitalize()}: {f['title']}", "",
                 f"- **Evidence:** {ev}", f"- **Impact:** {f['impact']}", f"- **Action:** {f['action']}",
                 f"- **Sources:** {_links(f['citations'])}", ""]

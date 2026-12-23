@@ -14,6 +14,7 @@ import argparse
 import base64
 import datetime
 import hashlib
+import json
 import pathlib
 import re
 import subprocess
@@ -47,6 +48,7 @@ def main():
     fonts, logo = a.brand / "fonts", a.brand / "assets/logo"
     values = {
         "VERSION": version,
+        "CHANGES": str(len(json.loads((ROOT / "knowledge/breaking-changes.json").read_text(encoding="utf-8"))["entries"])),
         "COMMIT": commit,
         "DATE": f"{date:%b} {date.day}, {date.year}",
         "PKG": b64(pkg),

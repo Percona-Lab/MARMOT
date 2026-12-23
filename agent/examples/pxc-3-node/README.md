@@ -1,6 +1,11 @@
 # Example: 3-node PXC cluster, 8.0 to 8.4
 
-A worked example of the formats in [FORMATS.md](../../FORMATS.md). The report was written by hand, not generated: it shows what MARMOT should produce, and can serve as an expected result once the check engine exists (issue #4).
+A worked example of the formats in [FORMATS.md](../../FORMATS.md). MARMOT generated both reports from the two input files. A unit test fails when they are out of date. To update them, run this from `agent/`:
+
+```shell
+python3 -m marmot check examples/pxc-3-node/request.json --json > examples/pxc-3-node/report.json
+python3 -m marmot check examples/pxc-3-node/request.json > examples/pxc-3-node/report.md
+```
 
 All inputs are synthetic. IP addresses use the 192.0.2.0/24 documentation range.
 

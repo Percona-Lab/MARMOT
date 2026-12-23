@@ -39,6 +39,10 @@ REMOVED_IMPACT = ("If a removed option is still in the configuration file, the f
                   "unknown variable error after the data directory has already been upgraded. The 8.0 server can "
                   "no longer start that data directory, so going back means restoring a backup.")
 
+IGNORED_IMPACT = ("Percona's docs and the MySQL manual list this option as removed, along with the memcached plugin that used "
+                  "it. In MARMOT's own test, Percona Server 8.4.13-13 still accepted it, so it does not stop the start "
+                  "there. It has nothing left to configure, and a later release may reject it.")
+
 # Inputs each check needs before it can run. A list means all of them; a tuple means any one.
 NEEDS = {
     "config.removed-variable": ["mycnf"],
@@ -130,15 +134,18 @@ def removed_variable(ctx):
     found = []
     for label, parsed in ctx.mycnf:
         for opt in parsed.server_options():
-            e = by_name.get(opt.key) or next((e for p, e in by_prefix if opt.key.startswith(p)), None)
+            # skip-ssl, disable-ssl and enable-ssl fail like ssl does. 8.4 still accepts skip-new.
+            e = by_name.get(opt.key) or (by_name.get(opt.base_key) if opt.key != "skip_new" else None)
+            e = e or next((e for p, e in by_prefix if opt.key.startswith(p)), None)
             if not e:
                 continue
-            title = e["title"] if e["detect"].get("option_names") else f"{opt.name} is removed in 8.4"
+            listed = opt.key in {mycnf.normalize(n) for n in e["detect"].get("option_names", [])}
+            title = e["title"] if listed else f"{opt.name} is {'removed' if e['severity'] == 'blocker' else 'listed as removed'} in 8.4"
             found.append(_finding(
                 "config.removed-variable", "config", e["severity"], title,
                 [{"input": "mycnf", "location": ctx.loc(label, f"line {opt.line}", ctx.mycnf),
                   "excerpt": ctx.red.option_line(opt.name, opt.raw)}],
-                REMOVED_IMPACT, e["action"], ctx.cites(e, [CHECKLIST])))
+                REMOVED_IMPACT if e["severity"] == "blocker" else IGNORED_IMPACT, e["action"], ctx.cites(e, [CHECKLIST])))
     return found
 
 
@@ -158,7 +165,7 @@ def native_password(ctx):
                 v = vs.get(mycnf.normalize(var))
                 if v and same_value(v.value, value):
                     evidence.append({"input": "show_variables", "location": ctx.loc(label, f"line {v.line}", ctx.showvars),
-                                     "excerpt": ctx.red.text(v.raw.replace("\t", " "))})
+                                     "excerpt": ctx.red.option_line(v.name, v.raw)})
         if evidence:
             found.append(_finding(
                 "auth.native-password-disabled", "auth", e["severity"],
@@ -220,7 +227,7 @@ def new_defaults(ctx):
     return [_finding(
         "config.new-defaults", "config", knowledge.max_severity([e["severity"] for e, _ in hits]), title,
         [{"input": "show_variables", "location": ctx.loc(label, f"line {v.line}", ctx.showvars),
-          "excerpt": ctx.red.text(v.raw.replace("\t", " "))} for _, (label, v) in hits],
+          "excerpt": ctx.red.option_line(v.name, v.raw)} for _, (label, v) in hits],
         impact,
         "Benchmark the workload on 8.4 with the new defaults, with a baseline from 8.0. Override a value in my.cnf "
         "only when a benchmark shows it helps, and change one variable at a time.",
@@ -259,30 +266,39 @@ def _statement_pattern(text):
     return re.compile(pat + (r"\s*\(" if text.endswith("(") else r"\b"), re.I)
 
 
+def _option_pattern(statement, option):
+    """An option inside one statement: 'MASTER_*' in 'START REPLICA'. The name alone could be a variable."""
+    words = r"\s+".join(re.escape(w) for w in statement.split())
+    return re.compile(rf"\b{words}\b[^;]*?\b{re.escape(option).replace(re.escape('*'), chr(92) + 'w+')}\s*=", re.I)
+
+
 def legacy_replication(ctx):
     found = []
     programs = {"procedure", "function", "trigger", "event"}
     for e in ctx.entries("replication.legacy-syntax"):
         pats = [(old, new, _statement_pattern(old)) for old, new in e["detect"]["statements"].items()]
+        for st_name, options in e["detect"].get("statement_options", {}).items():
+            pats += [(old, new, _option_pattern(st_name, old)) for old, new in options.items()]
         for label, stmts in ctx.ddl:
             for st in stmts:
                 if st.kind not in programs:
                     continue
                 evidence, used = [], []
-                for n, code in st.code_lines():
-                    for old, new, pat in pats:
-                        if pat.search(code):
-                            raw = dict(st.lines)[n].strip()
-                            evidence.append({"input": "schema_ddl", "location": ctx.loc(label, f"line {n}", ctx.ddl),
-                                             "excerpt": ctx.red.text(raw)})
-                            if (old, new) not in used:
-                                used.append((old, new))
+                hits = {(m.start(), m.end(), old, new) for old, new, pat in pats for m in pat.finditer(st.code)}
+                for a, b, old, new in sorted(hits):
+                    first, last = st.line_of(a), st.line_of(b)
+                    ev = {"input": "schema_ddl", "location": ctx.loc(label, st.lines_at(first, last), ctx.ddl),
+                          "excerpt": ctx.red.text(st.excerpt(first, last))}
+                    if ev not in evidence:
+                        evidence.append(ev)
+                    if (old, new) not in used:
+                        used.append((old, new))
                 if not evidence:
                     continue
                 repl = "; ".join(f"{o.rstrip('(')} becomes {n.rstrip('(')}" for o, n in used)
                 what = f"{st.kind} {st.name}"
                 if e["severity"] == "blocker":
-                    title = f"{st.kind.capitalize()} {st.name} uses MASTER/SLAVE statements, which stop the upgrade"
+                    title = f"{st.kind.capitalize()} {st.name} uses statements removed in 8.4, which stop the upgrade"
                     impact = (f"These statements are removed in 8.4 and are syntax errors there. The 8.4 server checks the "
                               f"syntax of stored programs while it upgrades the data dictionary, so {what} makes the upgrade "
                               f"abort and the 8.4 server does not start until it is fixed. In MARMOT's own test (PS 8.0.46 "
@@ -317,15 +333,16 @@ def _strict_mode(ctx):
     if hit:
         label, v = hit
         return (v.value.upper(),
-                {"input": "show_variables", "location": ctx.loc(label, f"line {v.line}", ctx.showvars), "excerpt": ctx.red.text(v.raw.replace("\t", " "))},
+                {"input": "show_variables", "location": ctx.loc(label, f"line {v.line}", ctx.showvars), "excerpt": ctx.red.option_line(v.name, v.raw)},
                 f"pxc_strict_mode is {v.value.upper()}.")
     return "ENFORCING", None, "The input does not show pxc_strict_mode, so MARMOT assumes the default ENFORCING."
 
 
 def _tables_without_pk(ctx):
+    added = {st.name.lower() for _, stmts in ctx.ddl for st in stmts if st.kind == "alter" and st.has_primary_key}
     for label, stmts in ctx.ddl:
         for st in stmts:
-            if st.kind == "table" and not st.has_primary_key and not st.table_like:
+            if st.kind == "table" and not st.has_primary_key and not st.table_like and st.name.lower() not in added:
                 yield label, st
 
 
@@ -343,7 +360,7 @@ def primary_keys(ctx):
     strict = ctx.entries("cluster.strict-mode-primary-key")
     blocked = _blocked_range(ctx)
     for label, st in _tables_without_pk(ctx):
-        table_ev = {"input": "schema_ddl", "location": ctx.loc(label, st.location, ctx.ddl), "excerpt": ctx.red.text(st.first_line)}
+        table_ev = {"input": "schema_ddl", "location": ctx.loc(label, st.location, ctx.ddl), "excerpt": ctx.red.text(st.excerpt())}
         ev = [table_ev] + ([mode_ev] if mode_ev else [])
         for e in strict:
             tail = (f" The target {ctx.target} is in the range where PXC also blocks CREATE and ALTER of such tables: see the cluster.pk-ddl-blocked finding for this table."
@@ -406,9 +423,8 @@ def nonstandard_fks(ctx):
                     partial = any(k[:len(want)] == want for k in keys)
                     kind = "part of a unique key" if partial else "a non-unique key"
                     cols = ", ".join(want)
-                    raw = dict(st.lines)[fk.line].strip()
-                    ev = [{"input": "schema_ddl", "location": ctx.loc(label, f"line {fk.line}", ctx.ddl), "excerpt": ctx.red.text(raw)},
-                          {"input": "schema_ddl", "location": ctx.loc(plabel, pst.location, ctx.ddl), "excerpt": ctx.red.text(pst.first_line)}]
+                    ev = [{"input": "schema_ddl", "location": ctx.loc(label, f"line {fk.line}", ctx.ddl), "excerpt": ctx.red.text(st.excerpt(fk.line))},
+                          {"input": "schema_ddl", "location": ctx.loc(plabel, pst.location, ctx.ddl), "excerpt": ctx.red.text(pst.excerpt())}]
                     impact = (f"The foreign key references ({cols}) on {pst.name}, which is {kind}: no PRIMARY KEY or UNIQUE key "
                               f"has exactly those columns, in that order. 8.0 accepts this. In 8.4, restrict_fk_on_non_standard_key is ON by "
                               f"default and rejects any new foreign key like it. The MySQL manual says "
@@ -464,9 +480,9 @@ def _plugin_evidence(ctx, detect):
 def _encrypted_tables(ctx):
     for label, stmts in ctx.ddl:
         for st in stmts:
-            if st.kind == "table" and re.search(r"\bENCRYPTION\s*=?\s*'Y'", " ".join(t for _, t in st.lines), re.I):
+            if st.kind == "table" and re.search(r"\bENCRYPTION\s*=?\s*'Y'", st.text, re.I):
                 yield {"input": "schema_ddl", "location": ctx.loc(label, st.location, ctx.ddl),
-                       "excerpt": ctx.red.text(st.first_line)}
+                       "excerpt": ctx.red.text(st.excerpt())}
 
 
 KEYRING_TEXT = {
@@ -527,7 +543,7 @@ def minimum_source(ctx):
             label, v = hit
             ver = v.value
             ev = {"input": "show_variables", "location": ctx.loc(label, f"line {v.line}", ctx.showvars),
-                  "excerpt": ctx.red.text(v.raw.replace("\t", " "))}
+                  "excerpt": ctx.red.option_line(v.name, v.raw)}
         found.append(_finding(
             "version.minimum-source", "version", e["severity"], e["title"], [ev],
             f"The PXC upgrade guide says to upgrade to the latest 8.0 release before upgrading to 8.4. Working offline, "
@@ -543,8 +559,8 @@ CHECKS = [
     ("config.new-defaults", new_defaults),
     ("config.old-default-override", old_default_override),
     ("replication.legacy-syntax", legacy_replication),
-    ("cluster.strict-mode-primary-key", primary_keys),
-    ("schema.fk-non-standard-key", nonstandard_fks),  # also emits cluster.pk-ddl-blocked
+    ("cluster.strict-mode-primary-key", primary_keys),  # also emits cluster.pk-ddl-blocked
+    ("schema.fk-non-standard-key", nonstandard_fks),
     ("config.keyring-plugin", lambda ctx: keyrings_and_plugins(ctx, "config.keyring-plugin")),
     ("config.plugin-to-component", lambda ctx: keyrings_and_plugins(ctx, "config.plugin-to-component")),
     ("version.minimum-source", minimum_source),

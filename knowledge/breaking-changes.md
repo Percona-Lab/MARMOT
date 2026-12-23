@@ -23,7 +23,7 @@ Every source was checked with percona-dk on 2026-12-23. Sources marked upstream 
 | [`config.numa-populate`](#confignuma-populate) | 1 | low | finding | PS, PXC |
 | [`config.old-default-override`](#configold-default-override) | 1 | info | finding | PS, PXC |
 | [`config.plugin-to-component`](#configplugin-to-component) | 1 | medium | finding | PS, PXC |
-| [`config.removed-variable`](#configremoved-variable) | 24 | blocker | finding | PS, PXC |
+| [`config.removed-variable`](#configremoved-variable) | 32 | blocker, low | finding | PS, PXC |
 | [`replication.legacy-counters`](#replicationlegacy-counters) | 1 | info | plan | PS, PXC |
 | [`replication.legacy-syntax`](#replicationlegacy-syntax) | 2 | blocker, high | finding | PS, PXC |
 | [`schema.autoinc-float`](#schemaautoinc-float) | 1 | high | finding | PS, PXC |
@@ -241,7 +241,15 @@ Inputs: `mycnf`. Action for every row: Remove the option from every server optio
 | `slave_rows_search_algorithms` | None listed | blocker | [MySQL 8.4: What is new since 8.0](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html) |
 | `show_old_temporals` | None listed | blocker | [MySQL 8.4: What is new since 8.0](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html) |
 | `log_bin_use_v1_row_events` | None listed | blocker | [PS 8.4: Upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html) |
-| `innodb_api_*`, `daemon_memcached*` | None listed | blocker | [PS 8.4: Compatibility and removed items](https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html), [PS 8.4: Upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html) |
+| `ssl` | --tls-version | blocker | [MySQL 8.4: What is new since 8.0](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html) |
+| `skip-host-cache` | host_cache_size=0 | blocker | [MySQL 8.4: What is new since 8.0](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html) |
+| `innodb` | None listed | blocker | [MySQL 8.4: What is new since 8.0](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html) |
+| `no-dd-upgrade` | --upgrade=NONE | blocker | [MySQL 8.4: What is new since 8.0](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html) |
+| `old-style-user-limits` | None listed | blocker | [MySQL 8.4: What is new since 8.0](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html) |
+| `abort-slave-event-count` | None listed | blocker | [MySQL 8.4: Options and variables added, deprecated or removed since 8.0](https://dev.mysql.com/doc/refman/8.4/en/added-deprecated-removed.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html) |
+| `disconnect-slave-event-count` | None listed | blocker | [MySQL 8.4: Options and variables added, deprecated or removed since 8.0](https://dev.mysql.com/doc/refman/8.4/en/added-deprecated-removed.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html) |
+| `daemon_memcached*` | None listed | blocker | [PS 8.4: Compatibility and removed items](https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html), [PS 8.4: Upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html) |
+| `innodb_api_*` | None listed | low | [PS 8.4: Compatibility and removed items](https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html), [PS 8.4: Upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html) |
 
 ## replication.legacy-counters
 
@@ -254,12 +262,12 @@ Inputs: `mycnf`. Action for every row: Remove the option from every server optio
 
 ## replication.legacy-syntax
 
-### MASTER/SLAVE statements are removed in 8.4, and a stored program that uses one stops the upgrade
+### MASTER/SLAVE statements and FLUSH HOSTS are removed in 8.4, and a stored program that uses one stops the upgrade
 
 - **Severity:** blocker | **Use:** finding | **Products:** PS, PXC | **Inputs:** `schema_ddl`
 - **Replacement:** SOURCE/REPLICA statements
 - **Action:** Replace the statements in stored procedures, functions and events on 8.0, before the upgrade. Run the MySQL Shell upgrade checker as well: its syntax check covers every stored program on the server, including any missing from the schema dump. Scripts, runbooks and automation are not MARMOT inputs: review them by hand. Do not rename the REPLICATION SLAVE privilege or slave_* system tables.
-- **Sources:** [PS 8.4: Compatibility and removed items](https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html), [PS 8.4: Upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html), [MySQL Shell 8.4: Upgrade Checker Utility (syntax check)](https://dev.mysql.com/doc/mysql-shell/8.4/en/mysql-shell-utilities-upgrade.html) (upstream)
+- **Sources:** [PS 8.4: Compatibility and removed items](https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html), [PS 8.4: Upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html), [MySQL 8.4: What is new since 8.0](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html) (upstream), [MySQL Shell 8.4: Upgrade Checker Utility (syntax check)](https://dev.mysql.com/doc/mysql-shell/8.4/en/mysql-shell-utilities-upgrade.html) (upstream)
 
 ### WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS() is removed in 8.4
 
@@ -376,3 +384,9 @@ Items that MARMOT does not check yet, or where the docs disagree. `unverified` m
 - **Status:** unverified
 - **Note:** The PS upgrade paths page gives an example from 8.0.37 but no stated minimum. Downgrade within an LTS is supported from 8.0.34. MARMOT has no PS minimum-source check until the docs state one (issue #2).
 - **Sources:** [PS 8.4: MySQL upgrade paths](https://docs.percona.com/percona-server/8.4/mysql-upgrade-paths.html), [PXC 8.4: Upgrade guide](https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html)
+
+### innodb_api_ variables are listed as removed, but 8.4.13-13 accepts them
+
+- **Status:** unverified
+- **Note:** Percona's compatibility page and the MySQL manual list the innodb_api_ variables as removed. On 2026-12-23, Percona Server 8.4.13-13 still listed them in SHOW GLOBAL VARIABLES, and mysqld --validate-config accepted them. MARMOT reports them as low instead of blocker. PXC was not tested.
+- **Sources:** [PS 8.4: Compatibility and removed items](https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html), [MySQL 8.4: Options and variables added, deprecated or removed since 8.0](https://dev.mysql.com/doc/refman/8.4/en/added-deprecated-removed.html)

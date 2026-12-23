@@ -23,7 +23,7 @@ The 8.0 to 8.4 upgrade is not a simple version bump. Options removed in 8.4 that
 | [DECISIONS.md](DECISIONS.md) | Append-only, dated decision log. |
 | [knowledge/](knowledge/) | Breaking changes, gotchas and doc links. |
 | [packaging/](packaging/) | Repos, package names, supported version paths, minimum source versions. |
-| [agent/](agent/) | MCP server, per-tool adapters (Claude, Codex, Copilot, Grok), skill and percona-dk grounding. |
+| [agent/](agent/) | Check engine, MCP server and setup steps for Claude, Codex, Copilot and Grok. Per-tool adapters and a shared skill are planned. |
 | [test-cases/](test-cases/) | Synthetic configs and summary outputs to test against. |
 | [demo/](demo/) | Judge setup instructions and the demo video script. |
 

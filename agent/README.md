@@ -1,6 +1,6 @@
 # agent/
 
-**Purpose:** The MARMOT agent itself: the MCP server, the setup adapters for each supported AI tool, the shared skill, and the percona-dk grounding layer that ties every claim to a cited Percona doc.
+**Purpose:** The MARMOT agent itself: the check engine and the MCP server that runs it. Every claim cites a Percona doc, or the MySQL manual where Percona defers to it.
 
 ## Layout
 
@@ -26,11 +26,11 @@ MVP (issue #4) plus follow-up checks. Eleven checks run, each citing the Percona
 
 | Check | Needs | Finds |
 |---|---|---|
-| `config.removed-variable` | my.cnf | Options removed in 8.4 in a server option group |
+| `config.removed-variable` | my.cnf | Options removed in 8.4 in a server option group, including `skip-`, `disable-` and `enable-` forms (blocker). `innodb_api_` options are low, because 8.4.13-13 still accepts them |
 | `auth.native-password-disabled` | my.cnf or SHOW VARIABLES | `default_authentication_plugin=mysql_native_password`, so accounts likely use the plugin 8.4 disables |
 | `config.new-defaults` | SHOW VARIABLES | Variables running at an 8.0 default that changes in 8.4 and not set in my.cnf (one grouped finding) |
 | `config.old-default-override` | my.cnf | Lines that pin a variable to its old 8.0 default |
-| `replication.legacy-syntax` | schema DDL | MASTER/SLAVE statements in procedures, functions, triggers and events (blocker: they stop the data dictionary upgrade), and `WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS()` (high: fails only when it runs) |
+| `replication.legacy-syntax` | schema DDL | Removed MASTER/SLAVE statements and options, and `FLUSH HOSTS`, in procedures, functions, triggers and events (blocker: they stop the data dictionary upgrade), and `WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS()` (high: fails only when it runs) |
 | `cluster.strict-mode-primary-key` | schema DDL (PXC) | Tables without a primary key under strict mode ENFORCING or MASTER |
 | `cluster.pk-ddl-blocked` | schema DDL (PXC) | The same tables when the target is PXC 8.4.11 up to 8.4.13, which also blocks CREATE and ALTER |
 | `schema.fk-non-standard-key` | schema DDL | Foreign keys that reference a non-unique key or part of a unique key, which 8.4 keeps after an upgrade but will not create again (`restrict_fk_on_non_standard_key`) |
@@ -102,12 +102,14 @@ Hosting MARMOT for others (a server, a DNS name, a certificate) is not set up ye
 
 ## Known gaps
 
-- Options with the `loose` prefix are not matched.
+- Removed options with the `loose` prefix are not flagged, because 8.4 only warns about them. A loose keyring or plugin option is still matched.
+- Options of the `keyring_encrypted_file` and `keyring_oci` plugins, which the MySQL manual lists as removed, are not checked.
+- `authentication_policy=mysql_native_password` is not flagged. Only `default_authentication_plugin` is read.
 - Only `[mysqld]`, `[server]`, `[mysqld-8.4]` and `[mysqldN]` groups are judged. Options in other groups, including `[mysqld-8.0]`, are not flagged.
 - Files pulled in with `!include` or `!includedir` are not read. Pass each file as another `mycnf` input. An `!include` counts as covered when another `mycnf` input has the same file name (inputs given as `content` have no file name, so the note stays). MARMOT cannot list an `!includedir` directory offline, so it counts as covered when any other `mycnf` input is passed.
 - MARMOT does not see account definitions. When the default plugin is not `mysql_native_password`, accounts created with it are still not checked, and the report says so.
-- `replication.legacy-syntax` reads stored programs only. Scripts, runbooks, automation and top-level statements in a dump are not judged.
-- The DDL reader finds `CREATE TABLE` statements and stored programs; it is not a full SQL parser. Tables made with `CREATE TABLE ... LIKE` or `AS SELECT` are skipped, because their key is not visible.
+- `replication.legacy-syntax` reads stored programs only. Scripts, runbooks, automation and top-level statements in a dump are not judged. Neither is SQL that a program builds in a string and runs with `PREPARE`.
+- The DDL reader finds `CREATE TABLE` statements, keys added by `ALTER TABLE` or `CREATE UNIQUE INDEX`, and stored programs; it is not a full SQL parser. Tables made with `CREATE TABLE ... LIKE` or `AS SELECT` are skipped, because their key is not visible.
 - For `pxc_strict_mode`, my.cnf wins over SHOW VARIABLES, because the upgrade restarts the server. Without either, MARMOT assumes the default ENFORCING and says so.
 - `version.minimum-source` cannot know the latest PXC 8.0 release offline, so it always asks you to confirm it.
 - Keyring and plugin checks read my.cnf only. Components loaded through a manifest file, and plugins installed with `INSTALL PLUGIN`, are not visible.

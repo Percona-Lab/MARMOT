@@ -46,8 +46,11 @@ MARMOT works with whatever it gets and never guesses. Every check declares which
 
 Inputs can hold secrets and identifying details. Before any input leaves the user's machine or appears in a report:
 
-- Values of options with a name segment (split on `_` and `-`) equal to `password`, `passwd`, `secret`, `auth`, `token` or `key` are replaced with `<redacted>`. So `wsrep_sst_auth` and `ssl-key` are redacted, while `default_authentication_plugin` is not, because its value is the evidence for a finding.
-- Hostnames and IP addresses in evidence excerpts are replaced with placeholders such as `<host-1>` and `<ip-1>`.
+- Values of options with a name segment (split on `_` and `-`) equal to `password`, `passwd`, `passphrase`, `pwd`, `secret`, `credential`, `credentials`, `auth`, `token` or `key` are replaced with `<redacted>`. So `wsrep_sst_auth` and `ssl-key` are redacted, while `default_authentication_plugin` is not, because its value is the evidence for a finding.
+- Values of options that name hosts (a segment equal to `host`, `hostname`, `address`, `whitelist` or `allowlist`) are replaced with `<redacted>` too.
+- In SQL excerpts, every quoted string is replaced with `'<redacted>'`, because it can hold a password or a host. Comments are left out, and so is the `DEFINER` account.
+- Comments are left out of my.cnf excerpts.
+- IPv4 and IPv6 addresses, and hostnames with three or more labels, are replaced with placeholders such as `<ip-1>` and `<host-1>` anywhere in an excerpt.
 - Reports never contain row data. `schema_ddl` must not contain top-level `INSERT` or `REPLACE` statements (row data); if it does, MARMOT rejects the input. `INSERT` inside procedures, functions, triggers and events is code, not data, and is accepted.
 
 ## 2. Report

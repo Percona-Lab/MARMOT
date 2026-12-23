@@ -19,7 +19,7 @@ To be written. Start from the pitch in the [root README](../README.md).
 
 ## Models and AI services used
 
-To be written once the agent exists. List each model and service, what it does in MARMOT, and confirm each is company-approved.
+To be written. List each model and service, what it does in MARMOT, and confirm each is company-approved.
 
 ## Judge setup instructions
 

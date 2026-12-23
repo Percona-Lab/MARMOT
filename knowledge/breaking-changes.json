@@ -792,6 +792,258 @@
       "status": "verified"
     },
     {
+      "id": "removed-option-ssl",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "ssl is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "ssl"
+        ]
+      },
+      "replacement": "--tls-version",
+      "action": "Remove the option from every server option group before the first 8.4 start, including skip-ssl, and use --tls-version instead.",
+      "sources": [
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html",
+          "title": "MySQL 8.4: What is new since 8.0",
+          "source": "upstream",
+          "verified_on": "2026-12-23"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-23"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-skip-host-cache",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "skip-host-cache is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "skip-host-cache"
+        ]
+      },
+      "replacement": "host_cache_size=0",
+      "action": "Remove the option from every server option group before the first 8.4 start, and use host_cache_size=0 instead.",
+      "sources": [
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html",
+          "title": "MySQL 8.4: What is new since 8.0",
+          "source": "upstream",
+          "verified_on": "2026-12-23"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-23"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-innodb",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "innodb is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "innodb"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start, including skip-innodb. InnoDB is always enabled.",
+      "sources": [
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html",
+          "title": "MySQL 8.4: What is new since 8.0",
+          "source": "upstream",
+          "verified_on": "2026-12-23"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-23"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-no-dd-upgrade",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "no-dd-upgrade is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "no-dd-upgrade"
+        ]
+      },
+      "replacement": "--upgrade=NONE",
+      "action": "Remove the option from every server option group before the first 8.4 start, and use --upgrade=NONE instead.",
+      "sources": [
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html",
+          "title": "MySQL 8.4: What is new since 8.0",
+          "source": "upstream",
+          "verified_on": "2026-12-23"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-23"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-old-style-user-limits",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "old-style-user-limits is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "old-style-user-limits"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html",
+          "title": "MySQL 8.4: What is new since 8.0",
+          "source": "upstream",
+          "verified_on": "2026-12-23"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-23"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-abort-slave-event-count",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "abort-slave-event-count is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "abort-slave-event-count"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/added-deprecated-removed.html",
+          "title": "MySQL 8.4: Options and variables added, deprecated or removed since 8.0",
+          "source": "upstream",
+          "verified_on": "2026-12-23"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-23"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-disconnect-slave-event-count",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "blocker",
+      "title": "disconnect-slave-event-count is removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_names": [
+          "disconnect-slave-event-count"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option from every server option group before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/added-deprecated-removed.html",
+          "title": "MySQL 8.4: Options and variables added, deprecated or removed since 8.0",
+          "source": "upstream",
+          "verified_on": "2026-12-23"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-23"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
       "id": "removed-option-memcached",
       "check_id": "config.removed-variable",
       "use": "finding",
@@ -802,12 +1054,53 @@
           "mycnf"
         ],
         "option_prefixes": [
-          "innodb_api_",
           "daemon_memcached"
         ]
       },
       "replacement": null,
       "action": "Remove the options and any dependency on the built-in memcached plugin before the first 8.4 start.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html",
+          "title": "PS 8.4: Upgrade checklist",
+          "source": "percona",
+          "verified_on": "2026-12-19"
+        }
+      ],
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "removed-option-innodb-api",
+      "check_id": "config.removed-variable",
+      "use": "finding",
+      "severity": "low",
+      "title": "innodb_api_ variables are listed as removed in 8.4",
+      "detect": {
+        "inputs": [
+          "mycnf"
+        ],
+        "option_prefixes": [
+          "innodb_api_"
+        ]
+      },
+      "replacement": null,
+      "action": "Remove the option, and any dependency on the built-in memcached plugin. It does not stop the first 8.4 start on Percona Server 8.4.13-13.",
       "sources": [
         {
           "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
@@ -882,7 +1175,7 @@
       "check_id": "replication.legacy-syntax",
       "use": "finding",
       "severity": "blocker",
-      "title": "MASTER/SLAVE statements are removed in 8.4, and a stored program that uses one stops the upgrade",
+      "title": "MASTER/SLAVE statements and FLUSH HOSTS are removed in 8.4, and a stored program that uses one stops the upgrade",
       "detect": {
         "inputs": [
           "schema_ddl"
@@ -893,7 +1186,21 @@
           "STOP SLAVE": "STOP REPLICA",
           "SHOW SLAVE STATUS": "SHOW REPLICA STATUS",
           "SHOW MASTER STATUS": "SHOW BINARY LOG STATUS",
-          "RESET MASTER": "RESET BINARY LOGS AND GTIDS"
+          "RESET MASTER": "RESET BINARY LOGS AND GTIDS",
+          "RESET SLAVE": "RESET REPLICA",
+          "SHOW SLAVE HOSTS": "SHOW REPLICAS",
+          "SHOW MASTER LOGS": "SHOW BINARY LOGS",
+          "PURGE MASTER LOGS": "PURGE BINARY LOGS",
+          "FLUSH HOSTS": "TRUNCATE TABLE performance_schema.host_cache"
+        },
+        "statement_options": {
+          "CHANGE REPLICATION SOURCE TO": {
+            "MASTER_*": "SOURCE_*",
+            "GET_MASTER_PUBLIC_KEY": "GET_SOURCE_PUBLIC_KEY"
+          },
+          "START REPLICA": {
+            "MASTER_*": "SOURCE_*"
+          }
         }
       },
       "replacement": "SOURCE/REPLICA statements",
@@ -916,6 +1223,12 @@
           "title": "PS 8.4: Upgrade checklist",
           "source": "percona",
           "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html",
+          "title": "MySQL 8.4: What is new since 8.0",
+          "source": "upstream",
+          "verified_on": "2026-12-23"
         },
         {
           "url": "https://dev.mysql.com/doc/mysql-shell/8.4/en/mysql-shell-utilities-upgrade.html",
@@ -2211,6 +2524,26 @@
           "title": "PXC 8.4: Upgrade guide",
           "source": "percona",
           "verified_on": "2026-12-19"
+        }
+      ]
+    },
+    {
+      "id": "watch-innodb-api-variables",
+      "title": "innodb_api_ variables are listed as removed, but 8.4.13-13 accepts them",
+      "status": "unverified",
+      "note": "Percona's compatibility page and the MySQL manual list the innodb_api_ variables as removed. On 2026-12-23, Percona Server 8.4.13-13 still listed them in SHOW GLOBAL VARIABLES, and mysqld --validate-config accepted them. MARMOT reports them as low instead of blocker. PXC was not tested.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html",
+          "title": "PS 8.4: Compatibility and removed items",
+          "source": "percona",
+          "verified_on": "2026-12-23"
+        },
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/added-deprecated-removed.html",
+          "title": "MySQL 8.4: Options and variables added, deprecated or removed since 8.0",
+          "source": "upstream",
+          "verified_on": "2026-12-23"
         }
       ]
     }

@@ -143,3 +143,14 @@ From reviewer feedback:
 - Every upgrade plan now has a step to flush dirty pages and stop 8.0 with `innodb_fast_shutdown=0`. Percona's upgrade strategies page lists the slow shutdown as an in-place upgrade prerequisite. Lowering `innodb_max_dirty_pages_pct` in steps beforehand moves the flushing out of the downtime window.
 - A unit test now checks the knowledge file against its schema. Six entries, five of them already published, had no Percona source, which the schema requires. They now also cite the Percona breaking-changes page.
 
+## 2026-12-23: Project scan, and the fixes
+
+A scan of the whole project found bugs that the tests had missed. Each fix has a test in `agent/tests/test_regressions.py`. Server behavior was checked on Percona Server 8.4.13-13 on the test VM. The new blockers were not tested in a real upgrade from 8.0.
+
+- Security: a password in `CHANGE MASTER TO ... MASTER_PASSWORD='...'` inside a stored program appeared in the report. SQL excerpts now hide every quoted string, comment and `DEFINER` account. Hiding only known secret names would miss the next one. my.cnf excerpts no longer include comments, and IPv6 addresses are hidden.
+- Seven more removed options are blockers: `ssl`, `skip-host-cache`, `innodb`, `no-dd-upgrade`, `old-style-user-limits`, `abort-slave-event-count` and `disconnect-slave-event-count`. So are the `skip-`, `disable-` and `enable-` forms of every removed option, except `skip-new`, which 8.4.13-13 accepts. Percona's pages do not list the seven, so they cite the MySQL manual and the Percona page that refers to it.
+- More removed statements are blockers in stored programs: `RESET SLAVE`, `SHOW SLAVE HOSTS`, `SHOW MASTER LOGS`, `PURGE MASTER LOGS`, `FLUSH HOSTS`, and the `MASTER_` options of `CHANGE REPLICATION SOURCE TO` and `START REPLICA`. All are in the MySQL manual, and 8.4.13-13 rejects each one with a syntax error.
+- `innodb_api_` options are now low, not blocker. Percona's docs and the MySQL manual list them as removed, but 8.4.13-13 still accepts them. The difference is on the watch list.
+- The schema reader now recognizes strings and comments before it looks for delimiters and keywords. It used to work line by line, which hid tables, missed statements split over lines and flagged statements inside comments. A `#` in my.cnf starts a comment anywhere outside quotes, as it does for the server.
+- Input files may be UTF-8, UTF-16 with a byte order mark, or Latin-1.
+- The worked example in `agent/examples/` is now generated, and a test fails when it is out of date.

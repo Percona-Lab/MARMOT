@@ -18,8 +18,15 @@ def main(argv):
         return 0
     cmd = argv[0]
     if cmd == "check" and len(argv) >= 2:
-        with open(argv[1], encoding="utf-8") as fh:
-            req = json.load(fh)
+        try:
+            with open(argv[1], "rb") as fh:
+                req = json.loads(engine.decode(fh.read()))
+        except OSError as exc:
+            print(f"marmot: cannot read {argv[1]}: {exc.strerror}", file=sys.stderr)
+            return 2
+        except ValueError as exc:
+            print(f"marmot: {argv[1]} is not valid JSON: {exc}", file=sys.stderr)
+            return 2
         try:
             report = engine.check(req, os.path.dirname(os.path.abspath(argv[1])))
         except engine.RequestError as exc:

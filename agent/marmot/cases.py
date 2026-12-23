@@ -45,9 +45,14 @@ def _contains_fails(case_dir, req, exp):
     return fails
 
 
+def _json(*path):
+    with open(os.path.join(*path), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
 def score_case(case_dir):
-    exp = json.load(open(os.path.join(case_dir, "expected.json"), encoding="utf-8"))
-    req = json.load(open(os.path.join(case_dir, exp["request"]), encoding="utf-8"))
+    exp = _json(case_dir, "expected.json")
+    req = _json(case_dir, exp["request"])
     contains = _contains_fails(case_dir, req, exp)
     try:
         report = engine.check(req, case_dir)

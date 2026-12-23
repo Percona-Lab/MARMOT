@@ -1,8 +1,10 @@
 """Split a schema dump (mysqldump --no-data --routines --triggers --events) into objects.
 
 Handles DELIMITER changes and the /*!NNNNN ... */ version comments that mysqldump wraps
-around routine, trigger and event definitions. Not a full SQL parser: it finds CREATE TABLE
-statements and stored programs, which is what MARMOT's checks need.
+around routine, trigger and event definitions. Strings and comments are recognized first, so
+a delimiter, a keyword or a parenthesis inside them never counts. Not a full SQL parser: it
+finds CREATE TABLE statements, keys added later, and stored programs, which is what MARMOT's
+checks need.
 """
 import re
 from dataclasses import dataclass, field
@@ -10,14 +12,57 @@ from dataclasses import dataclass, field
 _IDENT = r"(?:`[^`]+`|\w+)"
 _QNAME = rf"({_IDENT}(?:\s*\.\s*{_IDENT})?)"
 _TABLE = re.compile(rf"^\s*CREATE\s+(TEMPORARY\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?{_QNAME}\s*(.*)", re.I | re.S)
-_PROGRAM = re.compile(rf"^\s*CREATE\b.*?\b(PROCEDURE|FUNCTION|TRIGGER|EVENT)\s+(?:IF\s+NOT\s+EXISTS\s+)?{_QNAME}", re.I | re.S)
+# Matched on blanked text, so a quoted DEFINER such as 'app'@'%' is spaces around the @.
+_ACCOUNT = r"(?:`[^`]*`|[\w.%$-]*)"
+_DEFINER = rf"DEFINER\s*=\s*{_ACCOUNT}\s*(?:\(\s*\)\s*)?(?:@\s*{_ACCOUNT}\s*)?"
+_PROGRAM = re.compile(rf"^\s*CREATE\s+(?:OR\s+REPLACE\s+)?(?:{_DEFINER})?(?:AGGREGATE\s+)?(PROCEDURE|FUNCTION|TRIGGER|EVENT)\s+"
+                      rf"(?:IF\s+NOT\s+EXISTS\s+)?{_QNAME}", re.I)
 _USE = re.compile(rf"^\s*USE\s+({_IDENT})\s*$", re.I)
-_VERSION_COMMENT = re.compile(r"/\*!\d{5}\s?|\*/")
-_PK = re.compile(r"\bPRIMARY\s+KEY\b", re.I)
+_ALTER = re.compile(rf"^\s*ALTER\s+TABLE\s+{_QNAME}\s+(.*)", re.I | re.S)
+_CREATE_UNIQUE = re.compile(rf"^\s*CREATE\s+UNIQUE\s+INDEX\s+{_IDENT}\s+(?:USING\s+\w+\s+)?ON\s+{_QNAME}\s*\((.*)\)", re.I | re.S)
+_CONSTRAINT = rf"^(?:CONSTRAINT\s+(?:(?!PRIMARY\b|UNIQUE\b|FOREIGN\b){_IDENT}\s+)?)?"
+_PRIMARY = re.compile(_CONSTRAINT + r"PRIMARY\s+KEY\b", re.I)
+_UNIQUE = re.compile(_CONSTRAINT + rf"(?:PRIMARY\s+KEY|UNIQUE(?:\s+(?:KEY|INDEX))?)(?:\s*(?!USING\b){_IDENT})?(?:\s*USING\s+\w+)?\s*\((.*)\)", re.I | re.S)
+_FK = re.compile(_CONSTRAINT + rf"FOREIGN\s+KEY(?:\s*{_IDENT})?\s*\(([^)]*)\)\s*REFERENCES\s+{_QNAME}\s*\(([^)]*)\)", re.I | re.S)
+_NOT_COLUMN = re.compile(r"^(?:CONSTRAINT|PRIMARY|UNIQUE|FOREIGN|KEY|INDEX|FULLTEXT|SPATIAL|CHECK)\b", re.I)
+_INLINE_UNIQUE = re.compile(r"\b(?:UNIQUE|KEY|SERIAL)\b", re.I)  # a bare KEY on a column means PRIMARY KEY
+
+_STRING = r"'(?:[^'\\]|\\.|'')*'|\"(?:[^\"\\]|\\.|\"\")*\""
+_COMMENT = r"/\*(?!!).*?\*/|--(?=\s|$)[^\n]*|#[^\n]*"
+_VERSION = r"/\*!\d*|\*/"
+_NOISE = re.compile(rf"`[^`]*`|{_STRING}|{_COMMENT}|{_VERSION}", re.S)
+_GAP = re.compile(rf"\s+|{_COMMENT}", re.S)
+_DELIMITER = re.compile(r"DELIMITER[ \t]+(\S+)[^\n]*", re.I)
 
 
 def unquote(name):
     return ".".join(p.strip().strip("`") for p in re.split(r"`?\s*\.\s*`?(?=(?:[^`]*`[^`]*`)*[^`]*$)", name))
+
+
+def _blank(text, names=False):
+    """Blank strings, comments and version-comment markers (and quoted names when names is true).
+
+    Length and line breaks stay the same, so offsets still point into the original text.
+    """
+    def repl(m):
+        t = m.group(0)
+        return t if t.startswith("`") and not names else re.sub(r"[^\n]", " ", t)
+    return _NOISE.sub(repl, text)
+
+
+def _mask(text):
+    """The text with every string replaced by '<redacted>', comments and the DEFINER account removed.
+
+    Strings can hold passwords, hosts and data. Line breaks stay, so line numbers still match.
+    """
+    def repl(m):
+        t = m.group(0)
+        if t.startswith(("`", "/*!", "*/")):
+            return t
+        return ("'<redacted>'" if t[0] in "'\"" else "") + "\n" * t.count("\n")
+    masked = _NOISE.sub(repl, text)
+    who = r"(?:`[^`]*`|'<redacted>'|[\w.%$-]+)"
+    return re.sub(rf"\bDEFINER\s*=\s*{who}(?:\s*@\s*{who})?", "DEFINER=<redacted>", masked, flags=re.I)
 
 
 @dataclass
@@ -30,10 +75,9 @@ class ForeignKey:
 
 @dataclass
 class Statement:
-    start: int
-    end: int
-    lines: list = field(default_factory=list)  # (line number, raw text)
-    kind: str = "other"  # table, alter, index, procedure, function, trigger, event, other
+    start: int  # first line number
+    text: str   # as written, without the delimiter
+    kind: str = "other"  # table, alter, index, use, procedure, function, trigger, event, other
     name: str = ""
     has_primary_key: bool = False
     table_like: bool = False  # CREATE TABLE ... LIKE or ... AS SELECT: key unknown
@@ -41,71 +85,95 @@ class Statement:
     foreign_keys: list = field(default_factory=list)  # [ForeignKey]
 
     @property
-    def location(self):
-        return f"line {self.start}" if self.start == self.end else f"lines {self.start}-{self.end}"
+    def end(self):
+        return self.start + self.text.count("\n")
 
     @property
-    def first_line(self):
-        return self.lines[0][1].strip() if self.lines else ""
+    def location(self):
+        return self.lines_at(self.start, self.end)
 
-    def code_lines(self):
-        """(line, text) with line comments dropped and quoted strings blanked, for keyword matching."""
-        out = []
-        for n, raw in self.lines:
-            t = raw.strip()
-            if t.startswith("--") or t.startswith("#"):
-                continue
-            t = re.sub(r"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"", "''", raw)
-            t = re.sub(r"\s--\s.*$", "", t)
-            out.append((n, t))
-        return out
+    @staticmethod
+    def lines_at(first, last):
+        return f"line {first}" if first == last else f"lines {first}-{last}"
+
+    def line_of(self, offset):
+        return self.start + self.text.count("\n", 0, offset)
+
+    def excerpt(self, first=None, last=None):
+        """Lines first to last on one line, with strings, comments and accounts masked. For evidence."""
+        first = first or self.start
+        lines = _mask(self.text).split("\n")[first - self.start:(last or first) - self.start + 1]
+        return " ".join(" ".join(lines).split())
+
+    @property
+    def code(self):
+        """The text with strings, comments and quoted names blanked, for keyword matching. Offsets match text."""
+        return _blank(self.text, names=True)
+
+
+def _block_change(text):
+    """How many BEGIN and CASE blocks this piece of a stored program opens, minus those it closes."""
+    code = re.sub(r"\s+", " ", _blank(text, names=True))
+    opened = len(re.findall(r"\bBEGIN\b|(?<!\bEND )\bCASE\b", code, re.I))
+    return opened - len(re.findall(r"\bEND\b(?! (?:IF|LOOP|WHILE|REPEAT)\b)", code, re.I))
+
+
+def _find_end(text, pos, delim):
+    """Offset of the next delimiter outside strings, quoted names and comments, or the end of the text.
+
+    Dumps set another DELIMITER around stored programs. Hand-written files may not, and there a ';'
+    inside BEGIN ... END does not end the statement.
+    """
+    program = delim == ";" and _PROGRAM.match(_blank(text[pos:pos + 2000]))
+    depth, piece = 0, pos
+    for m in re.compile(rf"(?P<delim>{re.escape(delim)})|{_NOISE.pattern}", re.S).finditer(text, pos):
+        if not m.group("delim"):
+            continue
+        if program:
+            depth += _block_change(text[piece:m.start()])
+            piece = m.end()
+        if depth <= 0:
+            return m.start()
+    return len(text)
 
 
 def parse(text):
-    stmts, cur, delim, db = [], None, ";", None
-    for n, raw in enumerate(text.splitlines(), 1):
-        line = raw.strip()
-        if cur is None:
-            if not line or line.startswith("--") or line.startswith("#"):
-                continue
-            m = re.match(r"^DELIMITER\s+(\S+)\s*$", line, re.I)
-            if m:
-                delim = m.group(1)
-                continue
-            cur = Statement(n, n)
-        cur.lines.append((n, raw))
-        cur.end = n
-        if line.endswith(delim):
-            stmts.append(_classify(cur, delim, db))
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    stmts, pos, delim, db, line, counted = [], 0, ";", None, 1, 0
+    while True:
+        gap = _GAP.match(text, pos)
+        while gap:
+            pos = gap.end()
+            gap = _GAP.match(text, pos)
+        if pos >= len(text):
+            return stmts
+        m = _DELIMITER.match(text, pos)
+        if m:
+            delim, pos = m.group(1), m.end()
+            continue
+        end = _find_end(text, pos, delim)
+        if text[pos:end].strip():
+            line += text.count("\n", counted, pos)
+            counted = pos
+            stmts.append(_classify(Statement(line, text[pos:end].rstrip()), db))
             if stmts[-1].kind == "use":
                 db = stmts[-1].name
-            cur = None
-    if cur is not None:
-        stmts.append(_classify(cur, delim, db))
-    return stmts
+        pos = end + len(delim)
 
 
-def _classify(st, delim, db):
-    body = "\n".join(t for _, t in st.lines)
-    body = body.rstrip()
-    if body.endswith(delim):
-        body = body[: -len(delim)]
-    flat = _VERSION_COMMENT.sub(" ", body)
-    m = _USE.match(flat)
+def _classify(st, db):
+    clean = _blank(st.text)
+    m = _USE.match(clean)
     if m:
         st.kind, st.name = "use", m.group(1).strip("`")
         return st
-    m = _TABLE.match(flat)
+    m = _TABLE.match(clean)
     if m and not m.group(1):
-        st.kind, rest = "table", m.group(3)
-        st.name = _qualify(unquote(m.group(2)), db)
+        st.kind, st.name, rest = "table", _qualify(unquote(m.group(2)), db), m.group(3)
         st.table_like = not rest.startswith("(") or bool(re.match(r"^\(?\s*LIKE\b", rest, re.I))
-        st.has_primary_key = bool(_PK.search(flat))
         if not st.table_like:
-            clean = _blank(body)
-            _keys(st, clean, clean.index("(", _TABLE.match(clean).end(2)) + 1)
+            _keys(st, clean, m.start(3) + 1)
         return st
-    clean = _blank(body)
     m = _CREATE_UNIQUE.match(clean)
     if m:
         st.kind, st.name = "index", _qualify(unquote(m.group(1)), db)
@@ -117,7 +185,7 @@ def _classify(st, delim, db):
         st.kind, st.name = "alter", _qualify(unquote(m.group(1)), db)
         _keys(st, clean, m.start(2))
         return st
-    m = _PROGRAM.match(flat)
+    m = _PROGRAM.match(clean)
     if m:
         st.kind, st.name = m.group(1).lower(), _qualify(unquote(m.group(2)), db)
     return st
@@ -125,24 +193,6 @@ def _classify(st, delim, db):
 
 def _qualify(name, db):
     return name if "." in name or not db else f"{db}.{name}"
-
-
-_ALTER = re.compile(rf"^\s*ALTER\s+TABLE\s+{_QNAME}\s+(.*)", re.I | re.S)
-_CREATE_UNIQUE = re.compile(rf"^\s*CREATE\s+UNIQUE\s+INDEX\s+{_IDENT}\s+(?:USING\s+\w+\s+)?ON\s+{_QNAME}\s*\((.*)\)", re.I | re.S)
-_CONSTRAINT = rf"^(?:CONSTRAINT\s+(?:(?!PRIMARY\b|UNIQUE\b|FOREIGN\b){_IDENT}\s+)?)?"
-_UNIQUE = re.compile(_CONSTRAINT + rf"(?:PRIMARY\s+KEY|UNIQUE(?:\s+(?:KEY|INDEX))?)(?:\s*(?!USING\b){_IDENT})?(?:\s*USING\s+\w+)?\s*\((.*)\)", re.I | re.S)
-_FK = re.compile(_CONSTRAINT + rf"FOREIGN\s+KEY(?:\s*{_IDENT})?\s*\(([^)]*)\)\s*REFERENCES\s+{_QNAME}\s*\(([^)]*)\)", re.I | re.S)
-_NOT_COLUMN = re.compile(r"^(?:CONSTRAINT|PRIMARY|UNIQUE|FOREIGN|KEY|INDEX|FULLTEXT|SPATIAL|CHECK)\b", re.I)
-_INLINE_UNIQUE = re.compile(r"\b(?:UNIQUE|KEY|SERIAL)\b", re.I)  # a bare KEY on a column means PRIMARY KEY
-_NOISE = re.compile(r"`[^`]*`|'(?:[^'\\]|\\.|'')*'|\"(?:[^\"\\]|\\.|\"\")*\"|/\*(?!!).*?\*/|--(?=\s)[^\n]*|#[^\n]*|/\*!\d{5}|/\*!|\*/", re.S)
-
-
-def _blank(text):
-    """Blank strings, comments and version-comment markers. Length and line breaks stay the same."""
-    def repl(m):
-        t = m.group(0)
-        return t if t.startswith("`") else re.sub(r"[^\n]", " ", t)
-    return _NOISE.sub(repl, text)
 
 
 def _split_top(text):
@@ -182,7 +232,7 @@ def _key_columns(text):
 
 
 def _keys(st, clean, base):
-    """Fill unique_keys and foreign_keys from the comma-separated items that start at offset base."""
+    """Fill has_primary_key, unique_keys and foreign_keys from the comma-separated items that start at offset base."""
     for off, part in _split_top(clean[base:]):
         start = base + off + len(part) - len(part.lstrip())
         item = part.strip()
@@ -195,14 +245,18 @@ def _keys(st, clean, base):
         if m:
             cols, ref = _key_columns(m.group(1)), _key_columns(m.group(3))
             if cols and ref:
-                line = st.lines[0][0] + clean[:start].count("\n")
-                st.foreign_keys.append(ForeignKey(line, cols, unquote(m.group(2)), ref))
+                st.foreign_keys.append(ForeignKey(st.line_of(start), cols, unquote(m.group(2)), ref))
             continue
+        if _PRIMARY.match(item):
+            st.has_primary_key = True  # also when it covers a column prefix, which _key_columns skips
         m = _UNIQUE.match(item)
         cols = _key_columns(m.group(1)) if m else None
         if not m and item and not _NOT_COLUMN.match(item):
             col = re.match(r"^(`[^`]+`|\w+)\s+(.*)$", item, re.S)
-            if col and _INLINE_UNIQUE.search(re.sub(r"`[^`]*`", "", col.group(2))):
+            spec = re.sub(r"`[^`]*`", "", col.group(2)) if col else ""
+            if _INLINE_UNIQUE.search(spec):
                 cols = (col.group(1).strip("`").lower(),)
+                if re.search(r"\bKEY\b", re.sub(r"\bUNIQUE\s+KEY\b", "", spec, flags=re.I), re.I):
+                    st.has_primary_key = True
         if cols:
             st.unique_keys.append(cols)
