@@ -1,6 +1,6 @@
 {
   "knowledge_version": "0.1",
-  "verified_on": "2026-12-19",
+  "verified_on": "2026-12-23",
   "entries": [
     {
       "id": "removed-option-avoid-temporal-upgrade",
@@ -561,9 +561,15 @@
       "sources": [
         {
           "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html",
-          "title": "MySQL 8.4: What is new since 8.0 (features removed)",
+          "title": "MySQL 8.4: What is new since 8.0",
           "source": "upstream",
           "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-23"
         }
       ],
       "products": [
@@ -591,9 +597,15 @@
       "sources": [
         {
           "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html",
-          "title": "MySQL 8.4: What is new since 8.0 (features removed)",
+          "title": "MySQL 8.4: What is new since 8.0",
           "source": "upstream",
           "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-23"
         }
       ],
       "products": [
@@ -621,9 +633,15 @@
       "sources": [
         {
           "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html",
-          "title": "MySQL 8.4: What is new since 8.0 (features removed)",
+          "title": "MySQL 8.4: What is new since 8.0",
           "source": "upstream",
           "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-23"
         }
       ],
       "products": [
@@ -651,9 +669,15 @@
       "sources": [
         {
           "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html",
-          "title": "MySQL 8.4: What is new since 8.0 (features removed)",
+          "title": "MySQL 8.4: What is new since 8.0",
           "source": "upstream",
           "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-23"
         }
       ],
       "products": [
@@ -681,14 +705,59 @@
       "sources": [
         {
           "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html",
-          "title": "MySQL 8.4: What is new since 8.0 (features removed)",
+          "title": "MySQL 8.4: What is new since 8.0",
           "source": "upstream",
           "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-23"
         }
       ],
       "products": [
         "ps",
         "pxc"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "schema-fk-non-standard-key",
+      "check_id": "schema.fk-non-standard-key",
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "use": "finding",
+      "severity": "medium",
+      "title": "8.4 rejects new foreign keys that reference non-unique or partial keys",
+      "detect": {
+        "inputs": [
+          "schema_ddl"
+        ]
+      },
+      "replacement": null,
+      "action": "Where the parent data is unique, add a UNIQUE key on the referenced columns, or point the foreign key at the parent's primary key. Choose with the application team. Otherwise set restrict_fk_on_non_standard_key=OFF on 8.4 for the sessions or the server that must recreate the foreign key. The variable is deprecated, and the statement still raises a deprecation warning.",
+      "sources": [
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html",
+          "title": "MySQL 8.4: What is new since 8.0",
+          "source": "upstream",
+          "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html",
+          "title": "MySQL 8.4: Server system variables (restrict_fk_on_non_standard_key)",
+          "source": "upstream",
+          "verified_on": "2026-12-23"
+        },
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html",
+          "title": "PS 8.4: Breaking and incompatible changes",
+          "source": "percona",
+          "verified_on": "2026-12-23"
+        }
       ],
       "status": "verified"
     },
@@ -1850,13 +1919,19 @@
         "inputs": []
       },
       "replacement": null,
-      "action": "Send application writes only to lower-version nodes during the rolling upgrade, and check that DDL behaves the same on 8.0 and 8.4. Example: 8.4 allows foreign keys that reference non-unique keys, 8.0 rejects them, and the 8.0 node is evicted.",
+      "action": "Send application writes only to lower-version nodes during the rolling upgrade, and check that DDL behaves the same on 8.0 and 8.4. Example: 8.0 accepts a new foreign key that references a non-unique or partial key, and 8.4 rejects it by default (restrict_fk_on_non_standard_key=ON). The PXC upgrade guide states this example the other way round. MARMOT's test on Percona Server 8.4.13-13 rejected the statement, as the MySQL manual says. How a mixed cluster handles it is untested, so avoid such DDL during the rolling upgrade.",
       "sources": [
         {
           "url": "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html",
           "title": "PXC 8.4: Upgrade guide",
           "source": "percona",
           "verified_on": "2026-12-19"
+        },
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html",
+          "title": "MySQL 8.4: Server system variables (restrict_fk_on_non_standard_key)",
+          "source": "upstream",
+          "verified_on": "2026-12-23"
         }
       ],
       "status": "verified"
@@ -1955,6 +2030,37 @@
           "title": "PXB 8.4.0-8 release notes",
           "source": "percona",
           "verified_on": "2026-12-19"
+        }
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "upgrade-slow-shutdown",
+      "check_id": "upgrade.slow-shutdown",
+      "products": [
+        "ps",
+        "pxc"
+      ],
+      "use": "plan",
+      "severity": "info",
+      "title": "Stop 8.0 with a slow shutdown before the upgrade",
+      "detect": {
+        "inputs": []
+      },
+      "replacement": null,
+      "action": "Set innodb_fast_shutdown=0 before stopping the 8.0 server, so InnoDB does a full purge and change buffer merge. To shorten that shutdown, flush dirty pages first while the server still serves traffic, by lowering innodb_max_dirty_pages_pct in steps.",
+      "sources": [
+        {
+          "url": "https://docs.percona.com/percona-server/8.4/upgrade-strategies.html",
+          "title": "PS 8.4: Upgrade strategies (in-place upgrade prerequisites)",
+          "source": "percona",
+          "verified_on": "2026-12-23"
+        },
+        {
+          "url": "https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html",
+          "title": "MySQL 8.4: InnoDB startup options and system variables",
+          "source": "upstream",
+          "verified_on": "2026-12-23"
         }
       ],
       "status": "verified"

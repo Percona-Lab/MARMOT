@@ -23,6 +23,10 @@ CATEGORY = {"config", "auth", "replication", "cluster", "schema", "backup", "ver
 
 SHELL_UPGRADE = "https://dev.mysql.com/doc/mysql-shell/8.4/en/mysql-shell-utilities-upgrade.html"
 AUTH_METHODS = "https://docs.percona.com/percona-server/8.4/authentication-methods.html"
+STRATEGIES = "https://docs.percona.com/percona-server/8.4/upgrade-strategies.html"
+INNODB_VARS = "https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html"
+# Checks whose knowledge entry always becomes a plan step, so they never go to not_checked.
+ALWAYS_PLANNED = {"upgrade.slow-shutdown"}
 INPUT_LABEL = {"request": "source_version in the request", "mycnf": "my.cnf", "schema_ddl": "schema DDL", "show_variables": "SHOW VARIABLES",
                "show_global_status": "SHOW GLOBAL STATUS", "pt_summary": "pt-summary",
                "pt_mysql_summary": "pt-mysql-summary", "upgrade_checker_json": "the MySQL Shell Upgrade Checker JSON report"}
@@ -133,6 +137,24 @@ def _steps(doc, request, findings, extra_plan=()):
                  "detail": "Install percona-mysql-shell 8.4 first. Without --config-path the checker does not check the configuration file. Pass its JSON report to MARMOT as upgrade_checker_json.",
                  "commands": [{"type": "shell", "text": "mysqlsh -- util check-for-server-upgrade root@localhost:3306 --target-version=8.4 --config-path=/etc/my.cnf --output-format=JSON"}],
                  "citations": [cite(CHECKLIST), cite(SHELL_UPGRADE)]})
+    each = " On PXC, do this on each node as you upgrade it." if request["product"] == "pxc" else ""
+    add({"phase": "upgrade", "title": "Flush dirty pages, then stop 8.0 with a slow shutdown",
+         "detail": "Set innodb_fast_shutdown=0 before stopping 8.0, so InnoDB does a full purge and change buffer merge. "
+                   "Percona lists this as a prerequisite for an in-place upgrade, and the MySQL manual advises it before "
+                   "upgrading between major releases. A slow shutdown of a server with many dirty pages and a large redo log "
+                   "can take a long time, and all of it is downtime. To shorten it, flush dirty pages first while the server "
+                   "still serves traffic: lower innodb_max_dirty_pages_pct in steps, for example 80, then 60, and so on down to "
+                   "1, and wait for Innodb_buffer_pool_pages_dirty to fall after each step. Below innodb_max_dirty_pages_pct_lwm, "
+                   "the server lowers that variable too and warns about it. Flushing adds write I/O, so expect slower queries "
+                   "while it runs. If you postpone the shutdown, set the old values back: SET GLOBAL changes last until the "
+                   "restart." + each,
+         "commands": [{"type": "sql", "text": "SET GLOBAL innodb_max_dirty_pages_pct = 80;"},
+                      {"type": "sql", "text": "SHOW GLOBAL STATUS LIKE 'Innodb_buffer_pool_pages_dirty';"},
+                      {"type": "sql", "text": "SET GLOBAL innodb_max_dirty_pages_pct = 1;"},
+                      {"type": "sql", "text": "SHOW GLOBAL STATUS LIKE 'Innodb_buffer_pool_pages_dirty';"},
+                      {"type": "sql", "text": "SET GLOBAL innodb_fast_shutdown = 0;"},
+                      {"type": "shell", "text": "sudo systemctl stop mysql"}],
+         "citations": [cite(STRATEGIES), cite(INNODB_VARS)]})
     add({"phase": "upgrade", "title": "Validate the configuration with the 8.4 mysqld before the first start",
                  "detail": "The command checks the options without touching the data directory and exits non-zero on an unknown variable. RPM packages do not start the server, so run it after installing them. DEB packages start the server during install, so validate on a staging host first.",
                  "commands": [{"type": "shell", "text": "sudo mysqld --validate-config --user=mysql"}],
@@ -220,6 +242,7 @@ def check(request, base_dir=".", doc=None, now=None):
         ran.add(cid)
         if cid == "cluster.strict-mode-primary-key" and ctx.entries("cluster.pk-ddl-blocked"):
             ran.add("cluster.pk-ddl-blocked")
+    ran |= ALWAYS_PLANNED
     sev_order = ["blocker", "high", "medium", "low", "info"]
     findings.sort(key=lambda f: sev_order.index(f["severity"]))
     extra_nc = list(ctx.notes)

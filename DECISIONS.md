@@ -134,3 +134,12 @@ MARMOT has a page on CHAOS Pages (chaos.percona.com/pages/marmot), shared with a
 
 Supersedes "Repository is private until team review". The repository was made public before the team review, so testers, reviewers and possible teammates can read the code and send pull requests from forks without being added as collaborators. The competition also asks entrants to assume their code will be open source.
 
+## 2026-12-23: Foreign keys on non-unique keys; slow shutdown in every plan
+
+From reviewer feedback:
+
+- New check `schema.fk-non-standard-key` (medium). 8.4 sets `restrict_fk_on_non_standard_key=ON` by default and rejects a new foreign key that references a non-unique or partial key. The MySQL manual says an upgrade keeps existing ones and logs a warning; MARMOT has not tested that. Percona's 8.4 docs do not cover the variable, so the entry cites the MySQL 8.4 manual, plus the Percona breaking-changes page that refers readers to it. On the test VM, Percona Server 8.4.13-13 rejected such a foreign key with error 6125 and failed to reload a mysqldump of the table, while `ALTER TABLE ADD COLUMN` and a rebuild of an existing table still worked. Foreign keys to tables outside the schema dump go to not_checked.
+- The PXC 8.4 upgrade guide's mixed-version example says the opposite (8.4 accepts such keys, 8.0 rejects them). The MySQL manual says 8.4 is the one that rejects them, and the test confirmed that for 8.4. The 8.0 side was not tested. So `cluster.mixed-versions` now states it that way and notes the difference.
+- Every upgrade plan now has a step to flush dirty pages and stop 8.0 with `innodb_fast_shutdown=0`. Percona's upgrade strategies page lists the slow shutdown as an in-place upgrade prerequisite. Lowering `innodb_max_dirty_pages_pct` in steps beforehand moves the flushing out of the downtime window.
+- A unit test now checks the knowledge file against its schema. Six entries, five of them already published, had no Percona source, which the schema requires. They now also cite the Percona breaking-changes page.
+

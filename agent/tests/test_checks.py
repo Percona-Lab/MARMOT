@@ -7,7 +7,7 @@ import os
 import tempfile
 import unittest
 
-from marmot import ddl, engine, mycnf, showvars
+from marmot import ddl, engine, knowledge, mycnf, paths, schema, showvars
 
 
 def run(product, inputs, target="8.4"):
@@ -228,6 +228,99 @@ class AuditAndRemovedOptions(unittest.TestCase):
         cnf = "[mysqld]\nplugin-load-add=audit_log.so\nplugin-load-add=audit_log_filter.so\n"
         r = run("ps", [("mycnf", cnf)])
         self.assertNotIn("audit_log", json.dumps(r))
+
+
+FK_DDL = """USE `shop`;
+CREATE TABLE `parent` (
+  `id` int NOT NULL,
+  `value` int DEFAULT NULL,
+  `code` varchar(40) DEFAULT NULL,
+  `a` int, `b` int,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_code` (`code`(10)),
+  UNIQUE KEY `uk_ab` (`a`,`b`),
+  KEY `value` (`value`), KEY `code` (`code`)
+) ENGINE=InnoDB;
+CREATE TABLE `child` (
+  `id` int NOT NULL PRIMARY KEY,
+  `pv` int, `pid` int, `c` varchar(40), `a` int, `b` int,
+  CONSTRAINT `fk_value` FOREIGN KEY (`pv`) REFERENCES `parent` (`value`),
+  CONSTRAINT `fk_id` FOREIGN KEY (`pid`) REFERENCES `shop`.`parent` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_code` FOREIGN KEY (`c`) REFERENCES `parent` (`code`),
+  CONSTRAINT `fk_a` FOREIGN KEY (`a`) REFERENCES `parent` (`a`),
+  CONSTRAINT `fk_ab` FOREIGN KEY (`a`,`b`) REFERENCES `parent` (`a`,`b`),
+  CONSTRAINT `fk_other` FOREIGN KEY (`pid`) REFERENCES `crm`.`accounts` (`id`)
+) ENGINE=InnoDB;
+"""
+
+
+class ForeignKeysAndShutdown(unittest.TestCase):
+    def fk(self, product="ps"):
+        r = run(product, [("mycnf", "[mysqld]\n"), ("schema_ddl", FK_DDL)])
+        return r, [f for f in r["findings"] if f["check_id"] == "schema.fk-non-standard-key"]
+
+    def test_parser_reads_keys_and_foreign_keys(self):
+        st = {s.name: s for s in ddl.parse(FK_DDL) if s.kind == "table"}
+        self.assertEqual(st["shop.parent"].unique_keys, [("id",), ("a", "b")])  # the prefix key does not count
+        self.assertIn(("id",), st["shop.child"].unique_keys)
+        self.assertEqual([f.line for f in st["shop.child"].foreign_keys], [15, 16, 17, 18, 19, 20])
+
+    def test_non_unique_prefix_and_partial_keys_are_found(self):
+        _, f = self.fk()
+        lines = sorted(e["location"] for x in f for e in x["evidence"][:1])
+        self.assertEqual(lines, ["line 15", "line 17", "line 18"])
+        self.assertTrue(all(x["severity"] == "medium" and x["category"] == "schema" for x in f))
+        self.assertTrue(any("part of a unique key" in x["title"] for x in f))
+        self.assertTrue(all(any("server-system-variables" in c["url"] for c in x["citations"]) for x in f))
+
+    def count(self, parent, tail=""):
+        """Findings for a foreign key on p (k), given p's column list."""
+        sql = f"CREATE TABLE p (\n{parent}\n);\nCREATE TABLE c (\n id int PRIMARY KEY,\n k int{'' if tail else ', FOREIGN KEY (k) REFERENCES p (k)'}\n);\n{tail}"
+        return ids(run("ps", [("mycnf", "[mysqld]\n"), ("schema_ddl", sql)])).count("schema.fk-non-standard-key")
+
+    def test_strings_and_comments_do_not_hide_a_unique_key(self):
+        for col in ("id int COMMENT 'a) smile'", "id int COMMENT 'it\\'s, (ok'", "id int COMMENT 'it''s (ok'",
+                    "id int, -- it's the (key\n x int", "id int /* ) */", "`odd),(name` int"):
+            with self.subTest(col):
+                self.assertEqual(self.count(f" {col},\n k int,\n UNIQUE KEY u (k) COMMENT 'by (k)'"), 0)
+                self.assertEqual(self.count(f" {col},\n k int COMMENT 'UNIQUE KEY',\n KEY u (k)"), 1)
+
+    def test_ways_to_write_a_unique_key(self):
+        for p in ("k int KEY", "k int UNIQUE", "k SERIAL", "k int, PRIMARY KEY (k)", "k int, UNIQUE (k)", "k int, UNIQUE u (k)",
+                  "k int, CONSTRAINT UNIQUE (k)", "k int, CONSTRAINT x UNIQUE KEY u USING BTREE (k)", "k int, UNIQUE INDEX u (k DESC)"):
+            with self.subTest(p):
+                self.assertEqual(self.count(p), 0)
+
+    def test_alter_table_and_create_unique_index(self):
+        fk = "ALTER TABLE c ADD CONSTRAINT x FOREIGN KEY (k) REFERENCES p (k);\n"
+        self.assertEqual(self.count("k int, KEY (k)", fk), 1)
+        self.assertEqual(self.count("k int", "CREATE UNIQUE INDEX u ON p (k);\n" + fk), 0)
+        self.assertEqual(self.count("k int", "ALTER TABLE p ADD PRIMARY KEY (k);\n" + fk), 0)
+
+    def test_knowledge_matches_its_schema(self):
+        base = os.path.dirname(paths.KNOWLEDGE)
+        with open(os.path.join(base, "breaking-changes.schema.json"), encoding="utf-8") as fh:
+            self.assertEqual(schema.errors(knowledge.load(), json.load(fh)), [])
+
+    def test_missing_parent_goes_to_not_checked(self):
+        r, _ = self.fk()
+        notes = [n["reason"] for n in r["not_checked"] if n["check_id"] == "schema.fk-non-standard-key"]
+        self.assertTrue(notes and "crm.accounts" in notes[0])
+
+    def test_pxc_mentions_mixed_versions(self):
+        _, f = self.fk("pxc")
+        self.assertTrue(all("rolling upgrade" in x["impact"] for x in f))
+        self.assertTrue(all("upgrade-guide" in c["url"] for x in f for c in x["citations"][-1:]))
+
+    def test_slow_shutdown_is_always_planned(self):
+        r = run("ps", [("mycnf", "[mysqld]\n")])
+        step = [s for s in r["upgrade_plan"] if "slow shutdown" in s["title"]]
+        self.assertEqual(len(step), 1)
+        texts = [c["text"] for c in step[0]["commands"]]
+        self.assertIn("SET GLOBAL innodb_fast_shutdown = 0;", texts)
+        self.assertIn("SET GLOBAL innodb_max_dirty_pages_pct = 1;", texts)
+        self.assertTrue(any(c["source"] == "percona" for c in step[0]["citations"]))
+        self.assertNotIn("upgrade.slow-shutdown", [n["check_id"] for n in r["not_checked"]])
 
 
 if __name__ == "__main__":

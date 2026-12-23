@@ -2,7 +2,7 @@
 
 Generated from [breaking-changes.json](breaking-changes.json) by `python3 knowledge/render.py`. Do not edit by hand.
 
-Every source was checked with percona-dk on 2026-12-19. Sources marked upstream are the MySQL manual, used where Percona docs defer to it.
+Every source was checked with percona-dk on 2026-12-23. Sources marked upstream are the MySQL manual, used where Percona docs defer to it.
 
 `use` says how MARMOT uses an entry: `finding` entries become report findings when the inputs show the problem; `plan` entries shape the upgrade plan or the not-checked list.
 
@@ -27,10 +27,12 @@ Every source was checked with percona-dk on 2026-12-19. Sources marked upstream 
 | [`replication.legacy-counters`](#replicationlegacy-counters) | 1 | info | plan | PS, PXC |
 | [`replication.legacy-syntax`](#replicationlegacy-syntax) | 2 | blocker, high | finding | PS, PXC |
 | [`schema.autoinc-float`](#schemaautoinc-float) | 1 | high | finding | PS, PXC |
+| [`schema.fk-non-standard-key`](#schemafk-non-standard-key) | 1 | medium | finding | PS, PXC |
 | [`schema.reserved-keywords`](#schemareserved-keywords) | 1 | medium | finding | PS, PXC |
 | [`schema.spatial-index`](#schemaspatial-index) | 1 | high | finding | PS, PXC |
 | [`tooling.percona-toolkit`](#toolingpercona-toolkit) | 1 | medium | plan | PS, PXC |
 | [`tooling.proxysql`](#toolingproxysql) | 1 | medium | plan | PXC |
+| [`upgrade.slow-shutdown`](#upgradeslow-shutdown) | 1 | info | plan | PS, PXC |
 | [`upstream.upgrade-checker`](#upstreamupgrade-checker) | 1 | info | plan | PS, PXC |
 | [`version.minimum-source`](#versionminimum-source) | 1 | medium | finding | PXC |
 
@@ -73,8 +75,8 @@ Every source was checked with percona-dk on 2026-12-19. Sources marked upstream 
 ### Keep writes on 8.0 nodes while the cluster mixes 8.0 and 8.4
 
 - **Severity:** info | **Use:** plan | **Products:** PXC | **Inputs:** none (manual review)
-- **Action:** Send application writes only to lower-version nodes during the rolling upgrade, and check that DDL behaves the same on 8.0 and 8.4. Example: 8.4 allows foreign keys that reference non-unique keys, 8.0 rejects them, and the 8.0 node is evicted.
-- **Sources:** [PXC 8.4: Upgrade guide](https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html)
+- **Action:** Send application writes only to lower-version nodes during the rolling upgrade, and check that DDL behaves the same on 8.0 and 8.4. Example: 8.0 accepts a new foreign key that references a non-unique or partial key, and 8.4 rejects it by default (restrict_fk_on_non_standard_key=ON). The PXC upgrade guide states this example the other way round. MARMOT's test on Percona Server 8.4.13-13 rejected the statement, as the MySQL manual says. How a mixed cluster handles it is untested, so avoid such DDL during the rolling upgrade.
+- **Sources:** [PXC 8.4: Upgrade guide](https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html), [MySQL 8.4: Server system variables (restrict_fk_on_non_standard_key)](https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html) (upstream)
 
 ## cluster.pk-ddl-blocked
 
@@ -233,11 +235,11 @@ Inputs: `mycnf`. Action for every row: Remove the option from every server optio
 | `new` | None listed | blocker | [PS 8.4: Compatibility and removed items](https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html) |
 | `transaction_write_set_extraction` | None listed | blocker | [PS 8.4: Upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html) |
 | `master_info_repository` | None listed | blocker | [PS 8.4: Upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html) |
-| `relay_log_info_repository` | None listed | blocker | [MySQL 8.4: What is new since 8.0 (features removed)](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html) |
-| `relay_log_info_file` | None listed | blocker | [MySQL 8.4: What is new since 8.0 (features removed)](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html) |
-| `master_info_file` | None listed | blocker | [MySQL 8.4: What is new since 8.0 (features removed)](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html) |
-| `slave_rows_search_algorithms` | None listed | blocker | [MySQL 8.4: What is new since 8.0 (features removed)](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html) |
-| `show_old_temporals` | None listed | blocker | [MySQL 8.4: What is new since 8.0 (features removed)](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html) |
+| `relay_log_info_repository` | None listed | blocker | [MySQL 8.4: What is new since 8.0](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html) |
+| `relay_log_info_file` | None listed | blocker | [MySQL 8.4: What is new since 8.0](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html) |
+| `master_info_file` | None listed | blocker | [MySQL 8.4: What is new since 8.0](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html) |
+| `slave_rows_search_algorithms` | None listed | blocker | [MySQL 8.4: What is new since 8.0](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html) |
+| `show_old_temporals` | None listed | blocker | [MySQL 8.4: What is new since 8.0](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html) |
 | `log_bin_use_v1_row_events` | None listed | blocker | [PS 8.4: Upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html) |
 | `innodb_api_*`, `daemon_memcached*` | None listed | blocker | [PS 8.4: Compatibility and removed items](https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html), [PS 8.4: Upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html) |
 
@@ -275,6 +277,14 @@ Inputs: `mycnf`. Action for every row: Remove the option from every server optio
 - **Action:** Convert these columns to an integer type before the upgrade.
 - **Sources:** [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html), [PS 8.4: Upgrade checklist](https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html)
 
+## schema.fk-non-standard-key
+
+### 8.4 rejects new foreign keys that reference non-unique or partial keys
+
+- **Severity:** medium | **Use:** finding | **Products:** PS, PXC | **Inputs:** `schema_ddl`
+- **Action:** Where the parent data is unique, add a UNIQUE key on the referenced columns, or point the foreign key at the parent's primary key. Choose with the application team. Otherwise set restrict_fk_on_non_standard_key=OFF on 8.4 for the sessions or the server that must recreate the foreign key. The variable is deprecated, and the statement still raises a deprecation warning.
+- **Sources:** [MySQL 8.4: What is new since 8.0](https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html) (upstream), [MySQL 8.4: Server system variables (restrict_fk_on_non_standard_key)](https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html) (upstream), [PS 8.4: Breaking and incompatible changes](https://docs.percona.com/percona-server/8.4/8.4-breaking-changes.html)
+
 ## schema.reserved-keywords
 
 ### New reserved words can break unquoted identifiers
@@ -308,6 +318,14 @@ Inputs: `mycnf`. Action for every row: Remove the option from every server optio
 - **Replacement:** ProxySQL 2.6.2 or later
 - **Action:** Use ProxySQL 2.6.2 or later with caching_sha2_password, or load mysql_native_password for the affected users.
 - **Sources:** [PXC 8.4: Upgrade guide](https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html), [PS 8.4: Compatibility and removed items](https://docs.percona.com/percona-server/8.4/8.4-compatibility-and-removed-items.html)
+
+## upgrade.slow-shutdown
+
+### Stop 8.0 with a slow shutdown before the upgrade
+
+- **Severity:** info | **Use:** plan | **Products:** PS, PXC | **Inputs:** none (manual review)
+- **Action:** Set innodb_fast_shutdown=0 before stopping the 8.0 server, so InnoDB does a full purge and change buffer merge. To shorten that shutdown, flush dirty pages first while the server still serves traffic, by lowering innodb_max_dirty_pages_pct in steps.
+- **Sources:** [PS 8.4: Upgrade strategies (in-place upgrade prerequisites)](https://docs.percona.com/percona-server/8.4/upgrade-strategies.html), [MySQL 8.4: InnoDB startup options and system variables](https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html) (upstream)
 
 ## upstream.upgrade-checker
 

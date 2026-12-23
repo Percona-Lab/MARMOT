@@ -22,7 +22,7 @@ See "Supported AI tools" in [AGENTS.md](../AGENTS.md) for the design rules.
 
 ## Status
 
-MVP (issue #4) plus follow-up checks. Ten checks run, each citing the Percona docs:
+MVP (issue #4) plus follow-up checks. Eleven checks run, each citing the Percona docs (or the MySQL manual where Percona's docs defer to it):
 
 | Check | Needs | Finds |
 |---|---|---|
@@ -33,9 +33,12 @@ MVP (issue #4) plus follow-up checks. Ten checks run, each citing the Percona do
 | `replication.legacy-syntax` | schema DDL | MASTER/SLAVE statements in procedures, functions, triggers and events (blocker: they stop the data dictionary upgrade), and `WAIT_UNTIL_SQL_THREAD_AFTER_GTIDS()` (high: fails only when it runs) |
 | `cluster.strict-mode-primary-key` | schema DDL (PXC) | Tables without a primary key under strict mode ENFORCING or MASTER |
 | `cluster.pk-ddl-blocked` | schema DDL (PXC) | The same tables when the target is PXC 8.4.11 up to 8.4.13, which also blocks CREATE and ALTER |
+| `schema.fk-non-standard-key` | schema DDL | Foreign keys that reference a non-unique key or part of a unique key, which 8.4 keeps after an upgrade but will not create again (`restrict_fk_on_non_standard_key`) |
 | `config.keyring-plugin` | my.cnf | The `keyring_file` plugin (blocker, with encrypted tables from the schema dump as extra evidence) or `keyring_vault` (high) |
 | `config.plugin-to-component` | my.cnf | The `data_masking` plugin (move on 8.0). `audit_log` and `audit_log_filter` get no advice on purpose (see DECISIONS.md) |
 | `version.minimum-source` | request or SHOW VARIABLES (PXC) | The source version, with a reminder to reach the latest 8.0 release first |
+
+Every upgrade plan also has a slow shutdown step (`innodb_fast_shutdown=0`), with dirty pages flushed first to shorten the downtime.
 
 Every other check in the knowledge base is listed under "not checked" in the report, with the inputs it would need. Formats: [FORMATS.md](FORMATS.md), schemas in [schema/](schema/), worked example in [examples/pxc-3-node/](examples/pxc-3-node/).
 

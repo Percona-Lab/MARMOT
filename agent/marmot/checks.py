@@ -18,9 +18,11 @@ PXC_8413 = "https://docs.percona.com/percona-xtradb-cluster/8.4/release-notes/8.
 COMPONENTS = "https://docs.percona.com/percona-server/8.4/upgrade-components.html"
 SHELL_CHECKER = "https://dev.mysql.com/doc/mysql-shell/8.4/en/mysql-shell-utilities-upgrade.html"
 PXC_UPGRADE = "https://docs.percona.com/percona-xtradb-cluster/8.4/upgrade-guide.html"
+NUTSHELL = "https://dev.mysql.com/doc/refman/8.4/en/mysql-nutshell.html"
 
 SECTIONS = {
-    BREAKING: {"auth.native-password-disabled": "Authentication and user management",
+    BREAKING: {"schema.fk-non-standard-key": "Introduction, which refers to the MySQL 8.4 manual",
+               "auth.native-password-disabled": "Authentication and user management",
                "replication.legacy-syntax": "Replication terminology and commands"},
     DEFAULTS: {"config.new-defaults": "Notable InnoDB default changes",
                "config.old-default-override": "Configuration review checklist"},
@@ -29,6 +31,8 @@ SECTIONS = {
                  "config.plugin-to-component": "Upgrade from plugins to components"},
     PXC_8411: {"*": "Improvements: PXC-5106"},
     PXC_8413: {"*": "Improvements: PXC-5341"},
+    NUTSHELL: {"config.removed-variable": "Features removed in MySQL 8.4",
+               "schema.fk-non-standard-key": "Nonstandard foreign keys"},
 }
 
 REMOVED_IMPACT = ("If a removed option is still in the configuration file, the first 8.4 start aborts with an "
@@ -44,6 +48,7 @@ NEEDS = {
     "replication.legacy-syntax": ["schema_ddl"],
     "cluster.strict-mode-primary-key": ["schema_ddl"],
     "cluster.pk-ddl-blocked": ["schema_ddl"],
+    "schema.fk-non-standard-key": ["schema_ddl"],
     "config.keyring-plugin": ["mycnf"],
     "config.plugin-to-component": ["mycnf"],
     "version.minimum-source": ("request", "show_variables"),
@@ -368,6 +373,64 @@ def primary_keys(ctx):
     return found
 
 
+# ---------------------------------------------------------------- foreign keys
+
+def _fk_parent(child, ref):
+    """Qualify a REFERENCES table name with the child's database when it has none."""
+    if "." in ref or "." not in child:
+        return ref.lower()
+    return f"{child.split('.', 1)[0]}.{ref}".lower()
+
+
+def nonstandard_fks(ctx):
+    found, unresolved = [], []
+    tables, unique = {}, {}
+    for label, stmts in ctx.ddl:
+        for st in stmts:
+            if st.kind == "table":
+                tables[st.name.lower()] = (label, st)
+            unique.setdefault(st.name.lower(), []).extend(st.unique_keys)  # ALTER and CREATE UNIQUE INDEX count too
+    for e in ctx.entries("schema.fk-non-standard-key"):
+        for label, stmts in ctx.ddl:
+            for st in stmts:
+                for fk in st.foreign_keys:
+                    parent = tables.get(_fk_parent(st.name, fk.ref_table))
+                    if not parent or parent[1].table_like:
+                        unresolved.append(f"{st.name} -> {fk.ref_table}")
+                        continue
+                    plabel, pst = parent
+                    want = fk.ref_columns
+                    keys = unique[pst.name.lower()]
+                    if want in keys:  # the same columns in the same order
+                        continue
+                    partial = any(k[:len(want)] == want for k in keys)
+                    kind = "part of a unique key" if partial else "a non-unique key"
+                    cols = ", ".join(want)
+                    raw = dict(st.lines)[fk.line].strip()
+                    ev = [{"input": "schema_ddl", "location": ctx.loc(label, f"line {fk.line}", ctx.ddl), "excerpt": ctx.red.text(raw)},
+                          {"input": "schema_ddl", "location": ctx.loc(plabel, pst.location, ctx.ddl), "excerpt": ctx.red.text(pst.first_line)}]
+                    impact = (f"The foreign key references ({cols}) on {pst.name}, which is {kind}: no PRIMARY KEY or UNIQUE key "
+                              f"has exactly those columns, in that order. 8.0 accepts this. In 8.4, restrict_fk_on_non_standard_key is ON by "
+                              f"default and rejects any new foreign key like it. The MySQL manual says "
+                              f"an upgrade keeps the existing foreign key and logs a warning. Anything that creates it again fails. "
+                              f"In MARMOT's own test on Percona Server 8.4.13-13, reloading a mysqldump of such a table failed with "
+                              f"error 6125 (ER_FK_NO_UNIQUE_INDEX_PARENT), while ALTER TABLE ADD COLUMN and a table rebuild worked.")
+                    if ctx.product == "pxc":
+                        impact += (" The PXC upgrade guide warns that DDL which behaves differently on 8.0 and 8.4 nodes can "
+                                   "make the cluster evict a node. MARMOT has not tested this foreign key case in a mixed "
+                                   "cluster, so do not create such foreign keys during the rolling upgrade.")
+                    found.append(_finding(
+                        "schema.fk-non-standard-key", "schema", e["severity"],
+                        f"{st.name} has a foreign key on {kind} of {pst.name}, which 8.4 will not create again",
+                        ev, impact, e["action"], ctx.cites(e, [PXC_UPGRADE] if ctx.product == "pxc" else ())))
+    if unresolved:
+        ctx.notes.append({"check_id": "schema.fk-non-standard-key", "needs": ["schema_ddl"],
+                          "reason": "Foreign keys that reference tables missing from the schema DDL were not checked: "
+                                    + "; ".join(ctx.red.text(u) for u in sorted(set(unresolved)))
+                                    + ". Dump those databases too."})
+    return found
+
+
 # ---------------------------------------------------------------- plugins and keyrings
 
 def _plugin_names(value):
@@ -480,7 +543,8 @@ CHECKS = [
     ("config.new-defaults", new_defaults),
     ("config.old-default-override", old_default_override),
     ("replication.legacy-syntax", legacy_replication),
-    ("cluster.strict-mode-primary-key", primary_keys),  # also emits cluster.pk-ddl-blocked
+    ("cluster.strict-mode-primary-key", primary_keys),
+    ("schema.fk-non-standard-key", nonstandard_fks),  # also emits cluster.pk-ddl-blocked
     ("config.keyring-plugin", lambda ctx: keyrings_and_plugins(ctx, "config.keyring-plugin")),
     ("config.plugin-to-component", lambda ctx: keyrings_and_plugins(ctx, "config.plugin-to-component")),
     ("version.minimum-source", minimum_source),
