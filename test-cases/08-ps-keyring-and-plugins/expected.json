@@ -1,0 +1,86 @@
+{
+  "expected_version": "0.1",
+  "case": "08-ps-keyring-and-plugins",
+  "request": "request.json",
+  "checks_in_scope": [
+    "config.keyring-plugin",
+    "config.plugin-to-component",
+    "config.removed-variable"
+  ],
+  "overall_risk_at_least": "blocker",
+  "findings": [
+    {
+      "check_id": "config.keyring-plugin",
+      "severity": "blocker",
+      "evidence": [
+        {
+          "input": "mycnf",
+          "location": "line 4",
+          "contains": "early-plugin-load=keyring_file.so"
+        },
+        {
+          "input": "mycnf",
+          "location": "line 5",
+          "contains": "keyring_file_data=/var/lib/mysql-keyring/keyring"
+        },
+        {
+          "input": "schema_ddl",
+          "location": "lines 4-9",
+          "contains": "CREATE TABLE hr.salaries"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-server/8.4/upgrade-components.html",
+        "https://docs.percona.com/percona-server/8.4/upgrade-checklist-8.4.html"
+      ]
+    },
+    {
+      "check_id": "config.plugin-to-component",
+      "severity": "medium",
+      "evidence": [
+        {
+          "input": "mycnf",
+          "location": "line 6",
+          "contains": "plugin-load-add=data_masking.so"
+        }
+      ],
+      "cite_one_of": [
+        "https://docs.percona.com/percona-server/8.4/upgrade-components.html"
+      ]
+    }
+  ],
+  "must_not_find": [
+    {
+      "check_id": "config.plugin-to-component",
+      "input": "mycnf",
+      "location": "line 7",
+      "contains": "plugin-load-add=audit_log.so",
+      "why": "MARMOT gives no advice on the audit plugins for now. It neither flags nor plans anything for them."
+    },
+    {
+      "check_id": "config.keyring-plugin",
+      "input": "mycnf",
+      "location": "line 8",
+      "contains": "# early-plugin-load=keyring_vault.so",
+      "why": "A comment."
+    },
+    {
+      "check_id": "config.keyring-plugin",
+      "input": "schema_ddl",
+      "location": "lines 11-15",
+      "contains": "CREATE TABLE hr.departments",
+      "why": "Not encrypted."
+    },
+    {
+      "check_id": "config.removed-variable",
+      "input": "mycnf",
+      "location": "line 9",
+      "contains": "binlog_expire_logs_seconds=604800",
+      "why": "The 8.4 replacement for expire_logs_days, not removed."
+    }
+  ],
+  "not_checked": [
+    "config.new-defaults",
+    "upstream.upgrade-checker"
+  ]
+}

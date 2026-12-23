@@ -5,6 +5,7 @@ are reported as pending, not as failures, so the score grows as checks are added
 """
 import json
 import os
+import re
 
 from . import engine, knowledge, paths
 
@@ -19,15 +20,46 @@ def _has_evidence(finding, ev):
     return any(e["input"] == ev["input"] and _loc_match(e["location"], ev["location"]) for e in finding["evidence"])
 
 
+def _contains_fails(case_dir, req, exp):
+    """README rule: 'contains' is the text found at that location. Fail if the input no longer has it there."""
+    files = {}
+    for inp in req["inputs"]:
+        if "path" in inp:
+            with open(os.path.join(case_dir, inp["path"]), encoding="utf-8") as fh:
+                files.setdefault(inp["kind"], []).append(fh.read().splitlines())
+    fails = []
+    refs = [ev for f in exp["findings"] for ev in f["evidence"]] + list(exp["must_not_find"])
+    for ev in refs:
+        loc, want = ev["location"], ev["contains"]
+        if ev["input"] == "request":
+            if want not in str(req.get(loc, "")):
+                fails.append(f"expected.json: request {loc} does not contain {want!r}")
+            continue
+        m = re.fullmatch(r"lines? (\d+)(?:-(\d+))?", loc)
+        if not m or ev["input"] not in files:
+            fails.append(f"expected.json: cannot resolve {ev['input']} {loc}")
+            continue
+        a, b = int(m.group(1)), int(m.group(2) or m.group(1))
+        if not any(want in "\n".join(lines[a - 1:b]) for lines in files[ev["input"]]):
+            fails.append(f"expected.json: {ev['input']} {loc} does not contain {want!r}")
+    return fails
+
+
+def _json(*path):
+    with open(os.path.join(*path), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
 def score_case(case_dir):
-    exp = json.load(open(os.path.join(case_dir, "expected.json"), encoding="utf-8"))
-    req = json.load(open(os.path.join(case_dir, exp["request"]), encoding="utf-8"))
+    exp = _json(case_dir, "expected.json")
+    req = _json(case_dir, exp["request"])
+    contains = _contains_fails(case_dir, req, exp)
     try:
         report = engine.check(req, case_dir)
     except engine.RequestError as exc:
         return {"case": exp["case"], "fails": [f"request rejected: {exc}"], "pending": [], "findings": 0}
     impl = engine.IMPLEMENTED
-    fails, pending = [], sorted({f["check_id"] for f in exp["findings"] if f["check_id"] not in impl})
+    fails, pending = list(contains), sorted({f["check_id"] for f in exp["findings"] if f["check_id"] not in impl})
     used = set()
     # 1. Findings
     for n, want in enumerate(exp["findings"], 1):

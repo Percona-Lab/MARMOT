@@ -6,11 +6,11 @@
     "replication.legacy-syntax",
     "config.removed-variable"
   ],
-  "overall_risk_at_least": "high",
+  "overall_risk_at_least": "blocker",
   "findings": [
     {
       "check_id": "replication.legacy-syntax",
-      "severity": "high",
+      "severity": "blocker",
       "evidence": [
         {
           "input": "schema_ddl",
@@ -30,7 +30,7 @@
     },
     {
       "check_id": "replication.legacy-syntax",
-      "severity": "high",
+      "severity": "blocker",
       "evidence": [
         {
           "input": "schema_ddl",

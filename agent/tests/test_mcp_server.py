@@ -27,7 +27,8 @@ class Server(unittest.TestCase):
         self.assertEqual(names, {"marmot_check", "marmot_list_checks"})
 
     def test_check_returns_report(self):
-        req = json.load(open(os.path.join(CASE, "request.json")))
+        with open(os.path.join(CASE, "request.json"), encoding="utf-8") as fh:
+            req = json.load(fh)
         text = self.call("marmot_check", {"request": req, "base_dir": CASE, "format": "json"})
         report = json.loads(text.split("```json\n", 1)[1].rsplit("```", 1)[0])
         self.assertEqual(report["overall_risk"], "blocker")
@@ -45,6 +46,21 @@ class Server(unittest.TestCase):
             self.assertIn("reads no files", self.call("marmot_check", {"request": req}))
         finally:
             mcp_server.REMOTE = False
+
+    def test_remote_bad_inputs_are_a_message(self):
+        import mcp_server
+        mcp_server.REMOTE = True
+        try:
+            for bad in (None, 5, "x", [None]):
+                with self.subTest(bad):
+                    req = {"marmot_request_version": "0.1", "product": "ps", "inputs": bad}
+                    self.assertIn("could not use the request", self.call("marmot_check", {"request": req}))
+        finally:
+            mcp_server.REMOTE = False
+
+    def test_unknown_format_is_a_message(self):
+        req = {"marmot_request_version": "0.1", "product": "ps", "inputs": [{"kind": "mycnf", "content": "[mysqld]\n"}]}
+        self.assertIn("markdown, json or both", self.call("marmot_check", {"request": req, "format": "xml"}))
 
     def test_bearer_auth(self):
         import mcp_server

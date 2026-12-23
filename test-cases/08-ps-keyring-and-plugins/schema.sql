@@ -1,0 +1,15 @@
+-- Synthetic example for MARMOT. Not from any real system.
+CREATE DATABASE hr;
+
+CREATE TABLE hr.salaries (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  employee_id INT UNSIGNED NOT NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB ENCRYPTION='Y';
+
+CREATE TABLE hr.departments (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name VARCHAR(100) NOT NULL,
+  PRIMARY KEY (id)
+) ENGINE=InnoDB;

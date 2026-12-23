@@ -32,7 +32,7 @@ class RemovedVariable(unittest.TestCase):
 
     def test_dashed_prefix_and_bare_options(self):
         r = engine.check(req("[mysqld]\nexpire-logs-days=1\ninnodb_api_enable_binlog=1\nold\n"))
-        self.assertEqual(flagged(r), ["expire-logs-days=1", "innodb_api_enable_binlog=1", "old"])
+        self.assertEqual(flagged(r), ["expire-logs-days=1", "old", "innodb_api_enable_binlog=1"])  # by severity
         self.assertEqual(r["overall_risk"], "blocker")
 
     def test_every_finding_cites_the_checklist(self):
@@ -84,7 +84,8 @@ class Inputs(unittest.TestCase):
 
 class Reports(unittest.TestCase):
     def test_reports_match_schema_and_cases_pass(self):
-        rep_schema = json.load(open(paths.REPORT_SCHEMA, encoding="utf-8"))
+        with open(paths.REPORT_SCHEMA, encoding="utf-8") as fh:
+            rep_schema = json.load(fh)
         r = engine.check(req("[mysqld]\nexpire_logs_days=1\n"))
         self.assertEqual(schema.errors(r, rep_schema), [])
         import io, contextlib

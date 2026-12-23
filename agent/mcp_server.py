@@ -61,8 +61,11 @@ def marmot_check(request: dict, base_dir: str = "", format: str = "both") -> str
     Returns findings with severity, evidence and cited Percona docs, the checks that could not run,
     an upgrade plan, backup steps and rollback steps.
     """
+    if format not in ("markdown", "json", "both"):
+        return f"**MARMOT could not use the request.** format is {format!r}, but must be markdown, json or both."
     if REMOTE:
-        if any(isinstance(i, dict) and "path" in i for i in (request or {}).get("inputs", [])):
+        inputs = request.get("inputs")  # any other type is reported by the schema check below
+        if isinstance(inputs, list) and any(isinstance(i, dict) and "path" in i for i in inputs):
             return ("**MARMOT could not use the request.** This server is reached over the network, so it reads "
                     "no files: send each input as content (the file's text), not as a path.")
         base_dir = ""
